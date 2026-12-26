@@ -11,14 +11,17 @@
       --panel: #1e293b;
       --panel-2: #0b1220;
       --text: #f8fafc;
-      --muted: #94a3b8;
+      --muted: #cbd5e1;
       --border: #334155;
       --green: #16a34a;
-      --green-bg: rgba(22, 163, 74, 0.22);
+      --green-bg: rgba(22, 163, 74, 0.28);
+      --green-split: rgba(22, 163, 74, 0.42);
       --yellow: #eab308;
-      --yellow-bg: rgba(234, 179, 8, 0.22);
+      --yellow-bg: rgba(234, 179, 8, 0.28);
+      --yellow-split: rgba(202, 138, 4, 0.42);
       --red: #dc2626;
-      --red-bg: rgba(220, 38, 38, 0.35);
+      --red-bg: rgba(220, 38, 38, 0.36);
+      --red-split: rgba(185, 28, 28, 0.48);
       --accent: #38bdf8;
     }
     * { box-sizing: border-box; }
@@ -55,7 +58,7 @@
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: #0284c7; border-color: #0284c7; }
     button.danger { background: #991b1b; border-color: #991b1b; }
-    button.ghost { background: transparent; }
+    button.ghost { background: rgba(15, 23, 42, 0.72); }
     .add-street {
       display: flex;
       gap: 8px;
@@ -79,7 +82,7 @@
       font-weight: 700;
     }
     details.street > summary::-webkit-details-marker { display: none; }
-    .meta { color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+    .meta { color: var(--muted); font-size: 0.85rem; font-weight: 500; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65); }
     .street-body { padding: 0 12px 12px; }
     .house-card {
       background: var(--panel-2);
@@ -103,13 +106,15 @@
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
     }
-    .floor-green { background: var(--green-bg); color: #86efac; border: 1px solid var(--green); }
-    .floor-yellow { background: var(--yellow-bg); color: #fde047; border: 1px solid var(--yellow); }
-    .floor-red { background: var(--red-bg); color: #fca5a5; border: 1px solid var(--red); }
-    .tip-green { background: var(--green-bg); color: #86efac; }
-    .tip-yellow { background: var(--yellow-bg); color: #fde047; }
-    .tip-red { background: var(--red-bg); color: #fca5a5; }
+    .floor-green { color: #bbf7d0; }
+    .floor-yellow { color: #fef08a; }
+    .floor-red { color: #fecaca; }
+    .tip-green { color: #bbf7d0; }
+    .tip-yellow { color: #fef08a; }
+    .tip-red { color: #fecaca; }
     details.note-acc {
       margin-top: 8px;
       border-left: 3px solid var(--accent);
@@ -123,12 +128,26 @@
       grid-template-columns: auto 1fr auto;
       gap: 8px;
       align-items: center;
-      padding: 8px;
-      margin-top: 6px;
-      border-radius: 8px;
-      background: var(--panel);
-      border: 1px solid var(--border);
+      padding: 10px;
+      margin-top: 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 250, 252, 0.16);
+      background-color: var(--panel);
+      background-image: linear-gradient(
+        90deg,
+        var(--split-left, rgba(30, 41, 59, 0.9)) 0%,
+        var(--split-left, rgba(30, 41, 59, 0.9)) 50%,
+        var(--split-right, rgba(30, 41, 59, 0.9)) 50%,
+        var(--split-right, rgba(30, 41, 59, 0.9)) 100%
+      );
     }
+    .split-tip-red { --split-left: var(--red-split); }
+    .split-tip-yellow { --split-left: var(--yellow-split); }
+    .split-tip-green { --split-left: var(--green-split); }
+    .split-floor-red { --split-right: var(--red-split); }
+    .split-floor-yellow { --split-right: var(--yellow-split); }
+    .split-floor-green { --split-right: var(--green-split); }
+    .person-name { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
     .stats { text-align: right; font-size: 0.82rem; line-height: 1.35; }
     .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     dialog {
@@ -205,7 +224,7 @@
         <label class="row"><input type="checkbox" id="personElevator" /> Fahrstuhl vorhanden (immer Grün)</label>
       </div>
       <div class="field">
-        <label>Trinkgeld dieser Lieferung: <strong id="tipValueLabel">0 €</strong></label>
+        <label>Trinkgeld dieser Lieferung: <strong id="tipValueLabel">0,00 €</strong></label>
         <div class="slider-wrap">
           <span>0</span>
           <input id="personTip" type="range" min="0" max="10" step="0.5" value="0" />
@@ -256,17 +275,17 @@
       render();
     }
 
-    function floorClass(floorIndex, hasElevator) {
-      if (hasElevator) return "floor-green";
-      if (floorIndex <= 1) return "floor-green";
-      if (floorIndex <= 3) return "floor-yellow";
-      return "floor-red";
+    function floorTone(floorIndex, hasElevator) {
+      if (hasElevator) return "green";
+      if (floorIndex <= 1) return "green";
+      if (floorIndex <= 3) return "yellow";
+      return "red";
     }
 
-    function tipClass(amount) {
-      if (amount <= 0) return "tip-red";
-      if (amount < 3) return "tip-yellow";
-      return "tip-green";
+    function tipTone(amount) {
+      if (amount <= 0) return "red";
+      if (amount < 3) return "yellow";
+      return "green";
     }
 
     function streetVisits(street) {
@@ -308,20 +327,21 @@
             const lastAmt = last ? Number(last.amount) : 0;
             const totalAmt = hist.reduce((s, x) => s + Number(x.amount || 0), 0);
             const avgAmt = hist.length ? totalAmt / hist.length : 0;
-            const fClass = floorClass(person.floorIndex ?? 0, Boolean(person.elevator));
-            const tClass = tipClass(lastAmt);
-            const floorText = FLOORS[person.floorIndex ?? 0] || "EG";
+            const floorIdx = Math.min(Math.max(Number(person.floorIndex ?? 0), 0), FLOORS.length - 1);
+            const fTone = floorTone(floorIdx, Boolean(person.elevator));
+            const tTone = tipTone(lastAmt);
+            const floorText = FLOORS[floorIdx] || "EG";
             const liftTag = person.elevator ? " · Lift" : "";
 
             return `
-              <div class="person-row">
-                <span class="badge ${fClass}">${floorText}${liftTag}</span>
+              <div class="person-row split-tip-${tTone} split-floor-${fTone}">
+                <span class="badge floor-${fTone}">${floorText}${liftTag}</span>
                 <div>
-                  <strong>${escapeHtml(person.name)}</strong>
+                  <strong class="person-name">${escapeHtml(person.name)}</strong>
                   <div class="meta">Zuletzt: ${fmtDate(last?.ts)} (${hist.length}x)</div>
                 </div>
                 <div class="stats">
-                  <span class="badge ${tClass}">Letzt: ${fmtEur(lastAmt)}</span><br/>
+                  <span class="badge tip-${tTone}">Letzt: ${fmtEur(lastAmt)}</span><br/>
                   <span class="meta">Ø ${fmtEur(avgAmt)} · Ges: ${fmtEur(totalAmt)}</span>
                 </div>
                 <div class="actions" style="grid-column: 1 / -1; margin-top: 2px;">
@@ -426,7 +446,8 @@
       document.getElementById("personHouseId").value = houseId;
       document.getElementById("personId").value = personId || "";
       document.getElementById("personName").value = person?.name || "";
-      document.getElementById("personFloor").value = String(person?.floorIndex ?? 0);
+      const safeFloor = Math.min(Math.max(Number(person?.floorIndex ?? 0), 0), FLOORS.length - 1);
+      document.getElementById("personFloor").value = String(safeFloor);
       document.getElementById("personElevator").checked = Boolean(person?.elevator);
       const lastAmt = person?.history?.length ? person.history[person.history.length - 1].amount : 0;
       tipSlider.value = String(lastAmt);
@@ -440,7 +461,7 @@
       const house = street.houses.find(h => h.id === document.getElementById("personHouseId").value);
       const personId = document.getElementById("personId").value;
       const name = document.getElementById("personName").value.trim();
-      const floorIndex = Number(document.getElementById("personFloor").value);
+      const floorIndex = Math.min(Math.max(Number(document.getElementById("personFloor").value), 0), FLOORS.length - 1);
       const elevator = document.getElementById("personElevator").checked;
       const amount = Number(tipSlider.value);
       if (!name) return;
@@ -478,8 +499,8 @@
     };
     window.deletePerson = (sId, hId, pId) => {
       if (!confirm("Eintrag wirklich löschen?")) return;
-      const s = state.streets.find(x => x.id === sId);
-      const h = s.houses.find(x => x.id === hId);
+      const s = state.streets.find(x => s.id === sId);
+      const h = s.houses.find(x => h.id === hId);
       h.people = h.people.filter(p => p.id !== pId);
       saveData();
     };
