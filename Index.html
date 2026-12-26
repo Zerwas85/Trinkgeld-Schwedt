@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schwedt Trinkgeld-Logbuch</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 12px; }
+    .err { display: none; background: #7f1d1d; border: 1px solid #ef4444; color: #fecaca; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input, button { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid #334155; }
+    input { flex: 1; background: #0b1220; color: #f8fafc; }
+    button { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 700; cursor: pointer; }
+    details { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    summary { cursor: pointer; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="errBox" class="err"></div>
+  <h2>Schwedt Trinkgeld-Logbuch</h2>
+  <form id="addForm" class="row">
+    <input id="streetInput" type="text" placeholder="Straße eintragen (z. B. Lilo-Herrmann-Straße)" required />
+    <button type="submit">+ Straße</button>
+  </form>
+  <div id="list"></div>
+  <script>
+    const KEY = "schwedt_tip_log_v1";
+    let memoryFallback = { streets: [] };
+    let storageOk = true;
+
+    function showErr(msg) {
+      const el = document.getElementById("errBox");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function loadState() {
+      try {
+        const raw = window.localStorage.getItem(KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        storageOk = false;
+        showErr("Lokaler Speicher (localStorage) wird hier blockiert. Nutze regelmäßig Backup speichern.");
+      }
+      return memoryFallback;
+    }
+
+    let state = loadState();
+    if (!Array.isArray(state.streets)) state.streets = [];
+
+    function saveState() {
+      memoryFallback = state;
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(state));
+      } catch (e) {
+        storageOk = false;
+        showErr("Speichern auf dem Gerät blockiert (" + e.message + "). Daten bleiben nur bis zum Schließen im Speicher.");
+      }
+      render();
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function render() {
+      const list = document.getElementById("list");
+      const sorted = [...state.streets].sort((a, b) => (b.visits || 0) - (a.visits || 0));
+      list.innerHTML = sorted.length
+        ? sorted.map(s => `<details open><summary>${esc(s.name)} (${s.visits || 1}x)</summary><div>Noch keine Hausnummern.</div></details>`).join("")
+        : "<p>Noch keine Straßen eingetragen.</p>";
+    }
+
+    document.getElementById("addForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const input = document.getElementById("streetInput");
+      const name = input.value.trim();
+      if (!name) return;
+      state.streets.push({ id: String(Date.now()), name, visits: 1, houses: [] });
+      input.value = "";
+      saveState();
+    });
+
+    render();
+  </script>
+</body>
+</html>
