@@ -3,82 +3,513 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
   <title>Schwedt Trinkgeld-Logbuch</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 12px; }
-    .err { display: none; background: #7f1d1d; border: 1px solid #ef4444; color: #fecaca; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
-    .row { display: flex; gap: 8px; margin-bottom: 12px; }
-    input, button { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid #334155; }
-    input { flex: 1; background: #0b1220; color: #f8fafc; }
-    button { background: #0284c7; color: #fff; border-color: #0284c7; font-weight: 700; cursor: pointer; }
-    details { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-    summary { cursor: pointer; font-weight: 700; }
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --green: #16a34a;
+      --green-bg: rgba(22, 163, 74, 0.22);
+      --yellow: #eab308;
+      --yellow-bg: rgba(234, 179, 8, 0.22);
+      --red: #dc2626;
+      --red-bg: rgba(220, 38, 38, 0.35);
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 72px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 1.1rem; margin: 0; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, select, input, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 10px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0284c7; }
+    button.danger { background: #991b1b; border-color: #991b1b; }
+    button.ghost { background: transparent; }
+    .add-street {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .add-street input { flex: 1; }
+    details.street {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    details.street > summary {
+      list-style: none;
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+    details.street > summary::-webkit-details-marker { display: none; }
+    .meta { color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+    .street-body { padding: 0 12px 12px; }
+    .house-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .house-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .floor-green { background: var(--green-bg); color: #86efac; border: 1px solid var(--green); }
+    .floor-yellow { background: var(--yellow-bg); color: #fde047; border: 1px solid var(--yellow); }
+    .floor-red { background: var(--red-bg); color: #fca5a5; border: 1px solid var(--red); }
+    .tip-green { background: var(--green-bg); color: #86efac; }
+    .tip-yellow { background: var(--yellow-bg); color: #fde047; }
+    .tip-red { background: var(--red-bg); color: #fca5a5; }
+    details.note-acc {
+      margin-top: 8px;
+      border-left: 3px solid var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    details.note-acc > summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+    .person-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      margin-top: 6px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+    .stats { text-align: right; font-size: 0.82rem; line-height: 1.35; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      width: min(460px, 95vw);
+      padding: 16px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .slider-wrap { display: flex; align-items: center; gap: 10px; }
+    .slider-wrap input[type="range"] { flex: 1; padding: 0; }
+    .empty { color: var(--muted); text-align: center; padding: 24px; }
   </style>
 </head>
 <body>
-  <div id="errBox" class="err"></div>
-  <h2>Schwedt Trinkgeld-Logbuch</h2>
-  <form id="addForm" class="row">
-    <input id="streetInput" type="text" placeholder="Straße eintragen (z. B. Lilo-Herrmann-Straße)" required />
-    <button type="submit">+ Straße</button>
+  <header>
+    <div>
+      <h1>Schwedt Trinkgeld-Logbuch</h1>
+      <div class="meta" id="summaryMeta">Lokal gespeichert · Sortiert nach Häufigkeit</div>
+    </div>
+    <div class="toolbar">
+      <button id="exportBtn" type="button">Backup speichern</button>
+      <button id="importBtn" type="button" class="ghost">Backup laden</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden />
+    </div>
+  </header>
+
+  <form class="add-street" id="addStreetForm">
+    <input id="streetInput" type="text" placeholder="Neue Straße eintragen (z. B. Lilo-Herrmann-Straße)" required />
+    <button type="submit" class="primary">+ Straße</button>
   </form>
-  <div id="list"></div>
+
+  <main id="app"></main>
+
+  <dialog id="houseDialog">
+    <form method="dialog" id="houseForm">
+      <h3 id="houseDialogTitle">Hausnummer</h3>
+      <input type="hidden" id="houseStreetId" />
+      <input type="hidden" id="houseId" />
+      <div class="field">
+        <label>Hausnummer</label>
+        <input id="houseNumber" type="text" placeholder="z. B. 25 oder 23/25" required />
+      </div>
+      <div class="field">
+        <label>Zusatz-Hinweis (z. B. Anfahrt über Gärten)</label>
+        <textarea id="houseNote" rows="3" placeholder="Optionaler Zusatz für Akkordeon..."></textarea>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Speichern</button>
+        <button type="button" id="closeHouseDialog" class="ghost">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="personDialog">
+    <form method="dialog" id="personForm">
+      <h3 id="personDialogTitle">Eintrag</h3>
+      <input type="hidden" id="personStreetId" />
+      <input type="hidden" id="personHouseId" />
+      <input type="hidden" id="personId" />
+      <div class="field">
+        <label>Name / Kürzel</label>
+        <input id="personName" type="text" placeholder="z. B. Kutza" required />
+      </div>
+      <div class="field">
+        <label>Stockwerk (EG bis 11. OG)</label>
+        <select id="personFloor"></select>
+      </div>
+      <div class="field">
+        <label class="row"><input type="checkbox" id="personElevator" /> Fahrstuhl vorhanden (immer Grün)</label>
+      </div>
+      <div class="field">
+        <label>Trinkgeld dieser Lieferung: <strong id="tipValueLabel">0 €</strong></label>
+        <div class="slider-wrap">
+          <span>0</span>
+          <input id="personTip" type="range" min="0" max="10" step="0.5" value="0" />
+          <span>10</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Speichern</button>
+        <button type="button" id="closePersonDialog" class="ghost">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+
   <script>
-    const KEY = "schwedt_tip_log_v1";
-    let memoryFallback = { streets: [] };
-    let storageOk = true;
+    const STORAGE_KEY = "schwedt_tip_log_v1";
+    const FLOORS = ["EG", "1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG"];
 
-    function showErr(msg) {
-      const el = document.getElementById("errBox");
-      el.textContent = msg;
-      el.style.display = "block";
+    const floorSelect = document.getElementById("personFloor");
+    FLOORS.forEach((f, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = f;
+      floorSelect.appendChild(opt);
+    });
+
+    const tipSlider = document.getElementById("personTip");
+    const tipLabel = document.getElementById("tipValueLabel");
+    tipSlider.addEventListener("input", () => {
+      tipLabel.textContent = `${Number(tipSlider.value).toFixed(2).replace(".", ",")} €`;
+    });
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 10);
     }
 
-    function loadState() {
+    function loadData() {
       try {
-        const raw = window.localStorage.getItem(KEY);
+        const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) return JSON.parse(raw);
-      } catch (e) {
-        storageOk = false;
-        showErr("Lokaler Speicher (localStorage) wird hier blockiert. Nutze regelmäßig Backup speichern.");
-      }
-      return memoryFallback;
+      } catch (_) {}
+      return { streets: [] };
     }
 
-    let state = loadState();
-    if (!Array.isArray(state.streets)) state.streets = [];
+    let state = loadData();
 
-    function saveState() {
-      memoryFallback = state;
-      try {
-        window.localStorage.setItem(KEY, JSON.stringify(state));
-      } catch (e) {
-        storageOk = false;
-        showErr("Speichern auf dem Gerät blockiert (" + e.message + "). Daten bleiben nur bis zum Schließen im Speicher.");
-      }
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
     }
 
-    function esc(s) {
-      return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    function floorClass(floorIndex, hasElevator) {
+      if (hasElevator) return "floor-green";
+      if (floorIndex <= 1) return "floor-green";
+      if (floorIndex <= 3) return "floor-yellow";
+      return "floor-red";
+    }
+
+    function tipClass(amount) {
+      if (amount <= 0) return "tip-red";
+      if (amount < 3) return "tip-yellow";
+      return "tip-green";
+    }
+
+    function streetVisits(street) {
+      let count = street.visits || 0;
+      for (const h of street.houses || []) {
+        for (const p of h.people || []) {
+          count += (p.history || []).length;
+        }
+      }
+      return count;
+    }
+
+    function fmtEur(n) {
+      return `${Number(n || 0).toFixed(2).replace(".", ",")} €`;
+    }
+
+    function fmtDate(ts) {
+      if (!ts) return "–";
+      return new Date(ts).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
     }
 
     function render() {
-      const list = document.getElementById("list");
-      const sorted = [...state.streets].sort((a, b) => (b.visits || 0) - (a.visits || 0));
-      list.innerHTML = sorted.length
-        ? sorted.map(s => `<details open><summary>${esc(s.name)} (${s.visits || 1}x)</summary><div>Noch keine Hausnummern.</div></details>`).join("")
-        : "<p>Noch keine Straßen eingetragen.</p>";
+      const app = document.getElementById("app");
+      const streets = [...(state.streets || [])].sort((a, b) => streetVisits(b) - streetVisits(a));
+      document.getElementById("summaryMeta").textContent =
+        `${streets.length} Straßen · Lokal gespeichert · Sortiert nach Häufigkeit`;
+
+      if (!streets.length) {
+        app.innerHTML = `<div class="empty">Noch keine Straßen eingetragen. Oben eine Straße hinzufügen und loslegen.</div>`;
+        return;
+      }
+
+      app.innerHTML = streets.map(street => {
+        const visits = streetVisits(street);
+        const housesHtml = (street.houses || []).map(house => {
+          const peopleHtml = (house.people || []).map(person => {
+            const hist = person.history || [];
+            const last = hist[hist.length - 1];
+            const lastAmt = last ? Number(last.amount) : 0;
+            const totalAmt = hist.reduce((s, x) => s + Number(x.amount || 0), 0);
+            const avgAmt = hist.length ? totalAmt / hist.length : 0;
+            const fClass = floorClass(person.floorIndex ?? 0, Boolean(person.elevator));
+            const tClass = tipClass(lastAmt);
+            const floorText = FLOORS[person.floorIndex ?? 0] || "EG";
+            const liftTag = person.elevator ? " · Lift" : "";
+
+            return `
+              <div class="person-row">
+                <span class="badge ${fClass}">${floorText}${liftTag}</span>
+                <div>
+                  <strong>${escapeHtml(person.name)}</strong>
+                  <div class="meta">Zuletzt: ${fmtDate(last?.ts)} (${hist.length}x)</div>
+                </div>
+                <div class="stats">
+                  <span class="badge ${tClass}">Letzt: ${fmtEur(lastAmt)}</span><br/>
+                  <span class="meta">Ø ${fmtEur(avgAmt)} · Ges: ${fmtEur(totalAmt)}</span>
+                </div>
+                <div class="actions" style="grid-column: 1 / -1; margin-top: 2px;">
+                  <button type="button" onclick="openPersonModal('${street.id}','${house.id}','${person.id}')">+ Lieferung / Bearbeiten</button>
+                  <button type="button" class="danger" onclick="deletePerson('${street.id}','${house.id}','${person.id}')">Löschen</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          const noteHtml = house.note
+            ? `<details class="note-acc"><summary>Zusatz-Hinweis vorhanden (aufklappen)</summary><div style="margin-top:6px;white-space:pre-wrap;">${escapeHtml(house.note)}</div></details>`
+            : "";
+
+          return `
+            <div class="house-card">
+              <div class="house-head">
+                <strong>Nr. ${escapeHtml(house.number)}</strong>
+                <div class="actions" style="margin:0;">
+                  <button type="button" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button>
+                  <button type="button" class="ghost" onclick="openHouseModal('${street.id}','${house.id}')">Nr./Hinweis</button>
+                  <button type="button" class="danger" onclick="deleteHouse('${street.id}','${house.id}')">Nr. weg</button>
+                </div>
+              </div>
+              ${noteHtml}
+              ${peopleHtml || `<div class="meta" style="margin-top:6px;">Noch keine Personen eingetragen.</div>`}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <details class="street">
+            <summary>
+              <span>${escapeHtml(street.name)}</span>
+              <span class="meta">${visits} Fahrten · ${(street.houses || []).length} Nr.</span>
+            </summary>
+            <div class="street-body">
+              <div class="actions">
+                <button type="button" class="primary" onclick="openHouseModal('${street.id}')">+ Hausnummer</button>
+                <button type="button" class="danger" onclick="deleteStreet('${street.id}')">Straße löschen</button>
+              </div>
+              ${housesHtml || `<div class="meta" style="margin-top:8px;">Noch keine Hausnummern angelegt.</div>`}
+            </div>
+          </details>
+        `;
+      }).join("");
     }
 
-    document.getElementById("addForm").addEventListener("submit", function (e) {
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    document.getElementById("addStreetForm").addEventListener("submit", e => {
       e.preventDefault();
       const input = document.getElementById("streetInput");
       const name = input.value.trim();
       if (!name) return;
-      state.streets.push({ id: String(Date.now()), name, visits: 1, houses: [] });
+      state.streets.push({ id: uid(), name, visits: 1, houses: [] });
       input.value = "";
-      saveState();
+      saveData();
+    });
+
+    const houseDialog = document.getElementById("houseDialog");
+    window.openHouseModal = (streetId, houseId = null) => {
+      const street = state.streets.find(s => s.id === streetId);
+      const house = houseId ? street.houses.find(h => h.id === houseId) : null;
+      document.getElementById("houseDialogTitle").textContent = house ? "Hausnummer bearbeiten" : "Neue Hausnummer";
+      document.getElementById("houseStreetId").value = streetId;
+      document.getElementById("houseId").value = houseId || "";
+      document.getElementById("houseNumber").value = house?.number || "";
+      document.getElementById("houseNote").value = house?.note || "";
+      houseDialog.showModal();
+    };
+    document.getElementById("closeHouseDialog").onclick = () => houseDialog.close();
+    document.getElementById("houseForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const street = state.streets.find(s => s.id === document.getElementById("houseStreetId").value);
+      const houseId = document.getElementById("houseId").value;
+      const number = document.getElementById("houseNumber").value.trim();
+      const note = document.getElementById("houseNote").value.trim();
+      if (!street || !number) return;
+      if (houseId) {
+        const h = street.houses.find(x => x.id === houseId);
+        h.number = number;
+        h.note = note;
+      } else {
+        street.houses.push({ id: uid(), number, note, people: [] });
+      }
+      houseDialog.close();
+      saveData();
+    });
+
+    const personDialog = document.getElementById("personDialog");
+    window.openPersonModal = (streetId, houseId, personId = null) => {
+      const street = state.streets.find(s => s.id === streetId);
+      const house = street.houses.find(h => h.id === houseId);
+      const person = personId ? house.people.find(p => p.id === personId) : null;
+      document.getElementById("personDialogTitle").textContent = person ? "Lieferung erfassen / ändern" : "Neue Person";
+      document.getElementById("personStreetId").value = streetId;
+      document.getElementById("personHouseId").value = houseId;
+      document.getElementById("personId").value = personId || "";
+      document.getElementById("personName").value = person?.name || "";
+      document.getElementById("personFloor").value = String(person?.floorIndex ?? 0);
+      document.getElementById("personElevator").checked = Boolean(person?.elevator);
+      const lastAmt = person?.history?.length ? person.history[person.history.length - 1].amount : 0;
+      tipSlider.value = String(lastAmt);
+      tipLabel.textContent = fmtEur(lastAmt);
+      personDialog.showModal();
+    };
+    document.getElementById("closePersonDialog").onclick = () => personDialog.close();
+    document.getElementById("personForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const street = state.streets.find(s => s.id === document.getElementById("personStreetId").value);
+      const house = street.houses.find(h => h.id === document.getElementById("personHouseId").value);
+      const personId = document.getElementById("personId").value;
+      const name = document.getElementById("personName").value.trim();
+      const floorIndex = Number(document.getElementById("personFloor").value);
+      const elevator = document.getElementById("personElevator").checked;
+      const amount = Number(tipSlider.value);
+      if (!name) return;
+
+      if (personId) {
+        const p = house.people.find(x => x.id === personId);
+        p.name = name;
+        p.floorIndex = floorIndex;
+        p.elevator = elevator;
+        p.history = p.history || [];
+        p.history.push({ ts: Date.now(), amount });
+      } else {
+        house.people.push({
+          id: uid(),
+          name,
+          floorIndex,
+          elevator,
+          history: [{ ts: Date.now(), amount }]
+        });
+      }
+      personDialog.close();
+      saveData();
+    });
+
+    window.deleteStreet = id => {
+      if (!confirm("Straße wirklich löschen?")) return;
+      state.streets = state.streets.filter(s => s.id !== id);
+      saveData();
+    };
+    window.deleteHouse = (sId, hId) => {
+      if (!confirm("Hausnummer wirklich löschen?")) return;
+      const s = state.streets.find(x => x.id === sId);
+      s.houses = s.houses.filter(h => h.id !== hId);
+      saveData();
+    };
+    window.deletePerson = (sId, hId, pId) => {
+      if (!confirm("Eintrag wirklich löschen?")) return;
+      const s = state.streets.find(x => x.id === sId);
+      const h = s.houses.find(x => x.id === hId);
+      h.people = h.people.filter(p => p.id !== pId);
+      saveData();
+    };
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const date = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `schwedt-trinkgeld-backup-${date}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.streets)) throw new Error("Ungültiges Format");
+        state = parsed;
+        saveData();
+        alert("Backup erfolgreich geladen.");
+      } catch (_) {
+        alert("Datei konnte nicht als Backup gelesen werden.");
+      }
+      importFile.value = "";
     });
 
     render();
