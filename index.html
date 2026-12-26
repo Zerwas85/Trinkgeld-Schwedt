@@ -11,11 +11,12 @@
       --panel: #1e293b;
       --panel-2: #0b1220;
       --text: #f8fafc;
-      --muted: #cbd5e1;
+      --muted: #e2e8f0;
       --border: #334155;
-      --green-split: rgba(22, 163, 74, 0.44);
-      --yellow-split: rgba(202, 138, 4, 0.44);
-      --red-split: rgba(185, 28, 28, 0.50);
+      --frame-gold: rgba(250, 204, 21, 0.55);
+      --green-fill: rgba(34, 197, 94, 0.72);
+      --yellow-fill: rgba(250, 204, 21, 0.80);
+      --red-fill: rgba(220, 38, 38, 0.78);
       --accent: #38bdf8;
     }
     * { box-sizing: border-box; }
@@ -99,52 +100,61 @@
       padding: 5px 8px;
     }
     details.note-acc > summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+
     .person-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 6px 8px;
-      margin-top: 5px;
-      border-radius: 8px;
-      border: 1px solid rgba(248, 250, 252, 0.16);
-      background-color: var(--panel);
-      background-image: linear-gradient(
-        90deg,
-        var(--split-left, rgba(30, 41, 59, 0.9)) 0%,
-        var(--split-left, rgba(30, 41, 59, 0.9)) 50%,
-        var(--split-right, rgba(30, 41, 59, 0.9)) 50%,
-        var(--split-right, rgba(30, 41, 59, 0.9)) 100%
-      );
+      gap: 6px;
+      margin-top: 6px;
     }
-    .split-tip-yes { --split-left: var(--green-split); }
-    .split-tip-no { --split-left: var(--red-split); }
-    .split-tip-mixed { --split-left: var(--yellow-split); }
-    .split-floor-green { --split-right: var(--green-split); }
-    .split-floor-yellow { --split-right: var(--yellow-split); }
-    .split-floor-red { --split-right: var(--red-split); }
-    .person-main {
+    .person-split-bar {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 6px;
       min-width: 0;
-      flex: 1;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.75);
+      flex: 1 1 auto;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--frame-gold);
+      background-color: var(--panel-2);
+      background-image:
+        linear-gradient(90deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.34)),
+        linear-gradient(
+          90deg,
+          var(--bar-left, var(--red-fill)) 0%,
+          var(--bar-left, var(--red-fill)) calc(50% - 1px),
+          rgba(255, 255, 255, 0.92) calc(50% - 1px),
+          rgba(255, 255, 255, 0.92) calc(50% + 1px),
+          var(--bar-right, var(--yellow-fill)) calc(50% + 1px),
+          var(--bar-right, var(--yellow-fill)) 100%
+        );
+      overflow: hidden;
     }
+    .bar-tip-0 { --bar-left: var(--red-fill); }
+    .bar-tip-50 { --bar-left: var(--yellow-fill); }
+    .bar-tip-100 { --bar-left: var(--green-fill); }
+    .bar-floor-red { --bar-right: var(--red-fill); }
+    .bar-floor-yellow { --bar-right: var(--yellow-fill); }
+    .bar-floor-green { --bar-right: var(--green-fill); }
+
     .person-name {
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
     }
-    .floor-tag {
-      font-size: 0.74rem;
+    .floor-tag, .pct-tag {
+      font-size: 0.72rem;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.68);
-      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid rgba(255,255,255,0.28);
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .trend {
       display: inline-flex;
@@ -153,14 +163,16 @@
       flex-shrink: 0;
     }
     .dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.45);
+      border: 1px solid rgba(255,255,255,0.65);
     }
-    .dot.yes { background: #22c55e; }
-    .dot.no { background: #ef4444; }
+    .dot.p100 { background: #22c55e; }
+    .dot.p50 { background: #facc15; }
+    .dot.p0 { background: #ef4444; }
     .person-btns { display: flex; gap: 4px; flex-shrink: 0; }
+
     dialog {
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -172,10 +184,30 @@
     dialog::backdrop { background: rgba(0,0,0,0.65); }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     .row { display: flex; gap: 8px; align-items: center; }
-    .choice-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .choice-btn { padding: 10px; text-align: center; }
-    .choice-btn.active-yes { background: #15803d; border-color: #4ade80; }
-    .choice-btn.active-no { background: #991b1b; border-color: #f87171; }
+    details.chance-acc {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-2);
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    details.chance-acc > summary {
+      cursor: pointer;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chance-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chance-btn { padding: 8px 6px; text-align: center; }
+    .chance-btn.active-0 { background: #991b1b; border-color: #f87171; }
+    .chance-btn.active-50 { background: #a16207; border-color: #fde047; }
+    .chance-btn.active-100 { background: #15803d; border-color: #4ade80; }
     .empty { color: var(--muted); text-align: center; padding: 24px; }
   </style>
 </head>
@@ -236,13 +268,17 @@
       <div class="field">
         <label class="row"><input type="checkbox" id="personElevator" /> Fahrstuhl (immer Grün)</label>
       </div>
-      <div class="field">
-        <label>Trinkgeld bei dieser Lieferung</label>
-        <div class="choice-group">
-          <button type="button" id="tipYesBtn" class="choice-btn">Ja (gab was)</button>
-          <button type="button" id="tipNoBtn" class="choice-btn">Nein (nichts)</button>
+      <details class="chance-acc" id="chanceAccordion">
+        <summary>
+          <span>Trinkgeldchance</span>
+          <span id="chanceSummaryBadge">0 %</span>
+        </summary>
+        <div class="chance-group">
+          <button type="button" class="chance-btn" data-chance="0">0 %</button>
+          <button type="button" class="chance-btn" data-chance="50">50 %</button>
+          <button type="button" class="chance-btn" data-chance="100">100 %</button>
         </div>
-      </div>
+      </details>
       <div class="actions">
         <button type="submit" class="primary">Speichern</button>
         <button type="button" id="closePersonDialog" class="ghost">Abbrechen</button>
@@ -251,9 +287,10 @@
   </dialog>
 
   <script>
-    const STORAGE_KEY = "schwedt_tip_log_v2";
-    const LEGACY_KEY = "schwedt_tip_log_v1";
+    const STORAGE_KEY = "schwedt_tip_log_v3";
+    const PREV_KEYS = ["schwedt_tip_log_v2", "schwedt_tip_log_v1"];
     const FLOORS = ["EG", "1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG"];
+    const CHANCES = [0, 50, 100];
 
     const floorSelect = document.getElementById("personFloor");
     FLOORS.forEach((f, idx) => {
@@ -263,19 +300,38 @@
       floorSelect.appendChild(opt);
     });
 
-    let selectedTipGot = false;
-    const tipYesBtn = document.getElementById("tipYesBtn");
-    const tipNoBtn = document.getElementById("tipNoBtn");
-    function setTipChoice(got) {
-      selectedTipGot = Boolean(got);
-      tipYesBtn.classList.toggle("active-yes", selectedTipGot);
-      tipNoBtn.classList.toggle("active-no", !selectedTipGot);
+    let selectedChance = 0;
+    const chanceBadge = document.getElementById("chanceSummaryBadge");
+    const chanceButtons = [...document.querySelectorAll(".chance-btn")];
+    function setChance(val) {
+      selectedChance = CHANCES.includes(Number(val)) ? Number(val) : 0;
+      chanceBadge.textContent = `${selectedChance} %`;
+      chanceButtons.forEach(btn => {
+        const v = Number(btn.dataset.chance);
+        btn.classList.toggle("active-0", v === 0 && selectedChance === 0);
+        btn.classList.toggle("active-50", v === 50 && selectedChance === 50);
+        btn.classList.toggle("active-100", v === 100 && selectedChance === 100);
+      });
     }
-    tipYesBtn.onclick = () => setTipChoice(true);
-    tipNoBtn.onclick = () => setTipChoice(false);
+    chanceButtons.forEach(btn => {
+      btn.addEventListener("click", () => setChance(Number(btn.dataset.chance)));
+    });
 
     function uid() {
       return Math.random().toString(36).slice(2, 10);
+    }
+
+    function toChance(val) {
+      if (typeof val === "number") {
+        if (val >= 75) return 100;
+        if (val >= 25) return 50;
+        return 0;
+      }
+      if (typeof val === "boolean") return val ? 100 : 0;
+      if (typeof val?.chance === "number") return toChance(val.chance);
+      if (typeof val?.gotTip === "boolean") return val.gotTip ? 100 : 0;
+      if (typeof val?.amount === "number") return val.amount >= 3 ? 100 : (val.amount > 0 ? 50 : 0);
+      return 0;
     }
 
     function normalizeState(rawObj) {
@@ -289,17 +345,15 @@
             number: String(h.number || ""),
             note: String(h.note || ""),
             people: (Array.isArray(h.people) ? h.people : []).map(p => {
-              const rawHist = Array.isArray(p.history) ? p.history : [];
-              const trend = rawHist.map(entry => {
-                if (typeof entry === "boolean") return entry;
-                if (typeof entry?.gotTip === "boolean") return entry.gotTip;
-                return Number(entry?.amount || 0) > 0;
-              }).slice(-5);
+              const rawTrend = Array.isArray(p.trend) ? p.trend : (Array.isArray(p.history) ? p.history : []);
+              const trend = rawTrend.map(toChance).slice(-5);
+              const chance = typeof p.chance === "number" ? toChance(p.chance) : (trend.length ? trend[trend.length - 1] : 0);
               return {
                 id: p.id || uid(),
                 name: String(p.name || ""),
                 floorIndex: Math.min(Math.max(Number(p.floorIndex ?? 0), 0), FLOORS.length - 1),
                 elevator: Boolean(p.elevator),
+                chance,
                 trend
               };
             })
@@ -310,8 +364,11 @@
 
     function loadData() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
-        if (raw) return normalizeState(JSON.parse(raw));
+        const keys = [STORAGE_KEY, ...PREV_KEYS];
+        for (const k of keys) {
+          const raw = localStorage.getItem(k);
+          if (raw) return normalizeState(JSON.parse(raw));
+        }
       } catch (_) {}
       return { streets: [] };
     }
@@ -327,14 +384,6 @@
       if (hasElevator || floorIndex <= 1) return "green";
       if (floorIndex <= 3) return "yellow";
       return "red";
-    }
-
-    function tipTone(trend) {
-      if (!trend.length) return "no";
-      const yesCount = trend.filter(Boolean).length;
-      if (yesCount === trend.length) return "yes";
-      if (yesCount === 0) return "no";
-      return "mixed";
     }
 
     function escapeHtml(str) {
@@ -358,18 +407,19 @@
         const housesHtml = (street.houses || []).map(house => {
           const peopleHtml = (house.people || []).map(person => {
             const trend = (person.trend || []).slice(-5);
-            const tTone = tipTone(trend);
+            const chance = toChance(person.chance ?? (trend.length ? trend[trend.length - 1] : 0));
             const fTone = floorTone(person.floorIndex ?? 0, Boolean(person.elevator));
             const floorText = FLOORS[person.floorIndex ?? 0] || "EG";
             const dotsHtml = trend.length
-              ? trend.map(g => `<span class="dot ${g ? "yes" : "no"}" title="${g ? "Ja" : "Nein"}"></span>`).join("")
+              ? trend.map(c => `<span class="dot p${toChance(c)}" title="${toChance(c)} %"></span>`).join("")
               : `<span class="meta">–</span>`;
 
             return `
-              <div class="person-row split-tip-${tTone} split-floor-${fTone}">
-                <div class="person-main">
+              <div class="person-row">
+                <div class="person-split-bar bar-tip-${chance} bar-floor-${fTone}">
                   <span class="floor-tag">${floorText}${person.elevator ? " · Lift" : ""}</span>
                   <span class="person-name">${escapeHtml(person.name)}</span>
+                  <span class="pct-tag">${chance} %</span>
                   <span class="trend" aria-label="Tendenz">${dotsHtml}</span>
                 </div>
                 <div class="person-btns">
@@ -459,6 +509,7 @@
     });
 
     const personDialog = document.getElementById("personDialog");
+    const chanceAccordion = document.getElementById("chanceAccordion");
     window.openPersonModal = (streetId, houseId, personId = null) => {
       const street = state.streets.find(s => s.id === streetId);
       const house = street.houses.find(h => h.id === houseId);
@@ -470,8 +521,9 @@
       document.getElementById("personName").value = person?.name || "";
       document.getElementById("personFloor").value = String(person?.floorIndex ?? 0);
       document.getElementById("personElevator").checked = Boolean(person?.elevator);
-      const lastGot = person?.trend?.length ? person.trend[person.trend.length - 1] : false;
-      setTipChoice(lastGot);
+      const initialChance = person ? toChance(person.chance ?? (person.trend?.at(-1) ?? 0)) : 0;
+      setChance(initialChance);
+      chanceAccordion.open = false;
       personDialog.showModal();
     };
     document.getElementById("closePersonDialog").onclick = () => personDialog.close();
@@ -490,9 +542,10 @@
         p.name = name;
         p.floorIndex = floorIndex;
         p.elevator = elevator;
-        p.trend = [...(p.trend || []), selectedTipGot].slice(-5);
+        p.chance = selectedChance;
+        p.trend = [...(p.trend || []), selectedChance].slice(-5);
       } else {
-        house.people.push({ id: uid(), name, floorIndex, elevator, trend: [selectedTipGot] });
+        house.people.push({ id: uid(), name, floorIndex, elevator, chance: selectedChance, trend: [selectedChance] });
       }
       personDialog.close();
       saveData();
@@ -512,7 +565,7 @@
     window.deletePerson = (sId, hId, pId) => {
       if (!confirm("Person löschen?")) return;
       const s = state.streets.find(x => x.id === sId);
-      const h = s.houses.find(x => h.id === hId);
+      const h = s.houses.find(x => x.id === hId);
       h.people = h.people.filter(p => p.id !== pId);
       saveData();
     };
