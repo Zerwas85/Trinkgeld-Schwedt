@@ -226,7 +226,7 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #090d16;
+      background: #cbd5e1;
       display: none;
       flex-direction: column;
     }
@@ -237,13 +237,13 @@
       justify-content: space-between;
       gap: 8px;
       padding: 8px 10px;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border-bottom: 1px solid var(--border);
-      z-index: 2;
+      z-index: 4;
     }
     .map-status {
       font-size: 0.78rem;
-      color: #cbd5e1;
+      color: #e2e8f0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -255,42 +255,64 @@
       width: 100%;
       height: 100%;
     }
+    /* Kleine GPS-Geschwindigkeit unten links */
+    .speed-badge {
+      position: fixed;
+      left: 10px;
+      bottom: 12px;
+      z-index: 6;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 9px;
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.85rem;
+      line-height: 1.1;
+      backdrop-filter: blur(6px);
+    }
+    .speed-badge span {
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #94a3b8;
+      margin-left: 2px;
+    }
     .radar-panel {
-      position: absolute;
+      position: fixed;
       left: 10px;
       right: 10px;
-      bottom: 12px;
-      z-index: 3;
+      bottom: 48px;
+      z-index: 5;
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 8px 10px;
       backdrop-filter: blur(8px);
-      max-height: 42vh;
+      max-height: 36vh;
       overflow-y: auto;
     }
     .radar-title {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: #94a3b8;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       display: flex;
       justify-content: space-between;
     }
     .radar-item {
       border-radius: 8px;
-      padding: 7px 9px;
-      margin-top: 6px;
+      padding: 6px 8px;
+      margin-top: 5px;
       border: 1.5px solid var(--frame-gold);
-      background: rgba(11, 18, 32, 0.9);
+      background: rgba(11, 18, 32, 0.92);
     }
     .radar-item-head {
       display: flex;
       justify-content: space-between;
       gap: 8px;
       font-weight: 700;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
     }
     .house-pin {
       padding: 3px 7px;
@@ -307,12 +329,12 @@
     .house-pin.tip-50 { background: #15803d; border-color: #4ade80; }
     .house-pin.tip-0 { background: #991b1b; border-color: #f87171; }
     .car-marker {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 999px;
-      background: #38bdf8;
+      background: #0284c7;
       border: 3px solid #ffffff;
-      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35), 0 2px 10px rgba(0,0,0,0.8);
+      box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.35), 0 3px 10px rgba(0,0,0,0.6);
     }
   </style>
 </head>
@@ -324,7 +346,7 @@
     </div>
     <div class="toolbar">
       <button id="openMapBtn" type="button" class="primary mini">3D-Karte</button>
-      <button id="geocodeAllBtn" type="button" class="ghost mini">Alle verorten</button>
+      <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
       <button id="exportBtn" type="button" class="mini">Backup</button>
       <button id="importBtn" type="button" class="ghost mini">Laden</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden />
@@ -350,11 +372,12 @@
     <div id="mapCanvas"></div>
     <aside class="radar-panel" id="radarPanel">
       <div class="radar-title">
-        <span>Radar in der Nähe (≤ 160 m)</span>
+        <span>In der Nähe (≤ 160 m)</span>
         <span id="radarCount">0 Treffer</span>
       </div>
       <div id="radarList" class="meta">Noch keine GPS-Position oder keine Adresse im Umkreis.</div>
     </aside>
+    <div class="speed-badge" id="speedBadge">0<span>km/h</span></div>
   </section>
 
   <dialog id="houseDialog">
@@ -542,7 +565,7 @@
       }));
 
       document.getElementById("summaryMeta").textContent =
-        `${streets.length} Straßen · ${mappedCount}/${totalHouses} verortet · Lokal gespeichert`;
+        `${streets.length} Straßen · ${mappedCount}/${totalHouses} mit Karte · Lokal gespeichert`;
 
       if (!streets.length) {
         app.innerHTML = `<div class="empty">Noch keine Straßen eingetragen.</div>`;
@@ -553,8 +576,8 @@
         const housesHtml = (street.houses || []).map(house => {
           const hasGeo = typeof house.lat === "number" && typeof house.lng === "number";
           const geoBadge = hasGeo
-            ? `<span class="geo-badge ok">GPS OK</span>`
-            : `<span class="geo-badge warn">ohne GPS</span>`;
+            ? `<span class="geo-badge ok">Karte OK</span>`
+            : `<span class="geo-badge warn">ohne Karte</span>`;
 
           const peopleHtml = (house.people || []).map(person => {
             const trend = (person.trend || []).slice(-5);
@@ -593,7 +616,7 @@
                   ${geoBadge}
                 </div>
                 <div class="actions" style="margin:0;">
-                  <button type="button" class="mini" onclick="geocodeHouseById('${street.id}','${house.id}')">Verorten</button>
+                  <button type="button" class="mini" onclick="geocodeHouseById('${street.id}','${house.id}')">Suchen</button>
                   <button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button>
                   <button type="button" class="ghost mini" onclick="openHouseModal('${street.id}','${house.id}')">Hinweis</button>
                   <button type="button" class="danger mini" onclick="deleteHouse('${street.id}','${house.id}')">Nr. weg</button>
@@ -641,14 +664,14 @@
       try {
         const coords = await fetchSchwedtCoords(street.name, house.number);
         if (!coords) {
-          alert(`Für ${street.name} ${house.number} keine Koordinate gefunden.`);
+          alert(`Für ${street.name} ${house.number} keine Adresse auf der Karte gefunden.`);
           return;
         }
         house.lat = coords.lat;
         house.lng = coords.lng;
         saveData();
       } catch (_) {
-        alert("Verorten fehlgeschlagen (keine Verbindung oder Limit).");
+        alert("Suche fehlgeschlagen (keine Verbindung oder Limit).");
       }
     };
 
@@ -662,7 +685,7 @@
         }
       }
       if (!pending.length) {
-        alert("Alle Hausnummern sind bereits verortet.");
+        alert("Alle Einträge sind bereits auf der Karte.");
         return;
       }
       let ok = 0;
@@ -674,11 +697,11 @@
             h.lng = coords.lng;
             ok++;
           }
-          await new Promise(r => setTimeout(r, 1100)); // Höflich zum Nominatim-Limit
+          await new Promise(r => setTimeout(r, 1100));
         } catch (_) {}
       }
       saveData();
-      alert(`${ok} von ${pending.length} Hausnummern verortet.`);
+      alert(`${ok} von ${pending.length} Ergebnissen gefunden.`);
     });
 
     // CRUD Straßen / Häuser / Personen
@@ -804,226 +827,4 @@
       const a = document.createElement("a");
       const date = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `schwedt-trinkgeld-backup-${date}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    const importFile = document.getElementById("importFile");
-    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
-    importFile.addEventListener("change", async () => {
-      const file = importFile.files?.[0];
-      if (!file) return;
-      try {
-        const parsed = JSON.parse(await file.text());
-        if (!Array.isArray(parsed.streets)) throw new Error("Ungültig");
-        state = normalizeState(parsed);
-        saveData();
-        alert("Backup geladen.");
-      } catch (_) {
-        alert("Backup konnte nicht gelesen werden.");
-      }
-      importFile.value = "";
-    });
-
-    // 3D-Karten-Overlay + Live-GPS + Radar
-    let map = null;
-    let carMarker = null;
-    let houseMarkers = [];
-    let gpsWatchId = null;
-    let wakeLock = null;
-    let isMapOpen = false;
-    let followCar = true;
-    let lastPos = null;
-
-    function distanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const toRad = d => d * Math.PI / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    async function requestWakeLock() {
-      try {
-        if ("wakeLock" in navigator) {
-          wakeLock = await navigator.wakeLock.request("screen");
-        }
-      } catch (_) {}
-    }
-
-    function releaseWakeLock() {
-      try { wakeLock?.release(); } catch (_) {}
-      wakeLock = null;
-    }
-
-    function initMap() {
-      if (map) return;
-      map = new maplibregl.Map({
-        container: "mapCanvas",
-        style: "https://tiles.openfreemap.org/styles/dark",
-        center: SCHWEDT_CENTER,
-        zoom: 16,
-        pitch: 62,
-        bearing: 0,
-        antialias: true
-      });
-
-      map.on("load", () => {
-        const style = map.getStyle();
-        const buildingLayer = (style.layers || []).find(l => l.type === "fill-extrusion");
-        if (buildingLayer) {
-          map.setPaintProperty(buildingLayer.id, "fill-extrusion-color", "#64748b");
-          map.setPaintProperty(buildingLayer.id, "fill-extrusion-opacity", 0.85);
-        }
-        syncMapMarkers();
-      });
-
-      map.on("dragstart", () => { followCar = false; });
-    }
-
-    function syncMapMarkers() {
-      if (!map) return;
-      houseMarkers.forEach(m => m.remove());
-      houseMarkers = [];
-
-      for (const street of state.streets || []) {
-        for (const house of street.houses || []) {
-          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
-          const level = houseTipLevel(house);
-          const el = document.createElement("div");
-          el.className = `house-pin tip-${level}`;
-          el.textContent = house.number;
-          el.title = `${street.name} ${house.number}`;
-          el.addEventListener("click", () => {
-            const names = (house.people || []).map(p => `${p.name} (${FLOORS[p.floorIndex] || "EG"}${p.elevator ? ", Lift" : ""})`).join(" · ");
-            alert(`${street.name} ${house.number}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
-          });
-          const marker = new maplibregl.Marker({ element: el })
-            .setLngLat([house.lng, house.lat])
-            .addTo(map);
-          houseMarkers.push(marker);
-        }
-      }
-    }
-
-    function updateRadar(lat, lng) {
-      const hits = [];
-      for (const street of state.streets || []) {
-        for (const house of street.houses || []) {
-          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
-          const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
-          if (dist <= RADAR_RADIUS_M) {
-            hits.push({ street, house, dist });
-          }
-        }
-      }
-      hits.sort((a, b) => a.dist - b.dist);
-
-      const listEl = document.getElementById("radarList");
-      const countEl = document.getElementById("radarCount");
-      countEl.textContent = `${hits.length} Treffer`;
-
-      if (!hits.length) {
-        listEl.innerHTML = `<div class="meta">Keine verorteten Adressen im Umkreis von ${RADAR_RADIUS_M} m.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = hits.map(({ street, house, dist }) => {
-        const peopleHtml = (house.people || []).map(p => {
-          const chance = toChance(p.chance ?? (p.trend?.at(-1) ?? 0));
-          const fTone = floorTone(p.floorIndex ?? 0, Boolean(p.elevator));
-          const floorText = FLOORS[p.floorIndex ?? 0] || "EG";
-          return `
-            <div class="person-row">
-              <div class="person-floor-bar floor-bg-${fTone}">
-                <span class="floor-tag">${floorText}${p.elevator ? " · Lift" : ""}</span>
-                <span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(p.name)}</span>
-                <span class="meta">${chance} %</span>
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        return `
-          <div class="radar-item">
-            <div class="radar-item-head">
-              <span>${escapeHtml(street.name)} ${escapeHtml(house.number)}</span>
-              <span class="meta">${dist} m</span>
-            </div>
-            ${house.note ? `<div class="meta" style="margin-top:3px;">${escapeHtml(house.note)}</div>` : ""}
-            ${peopleHtml}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function startMap() {
-      isMapOpen = true;
-      followCar = true;
-      document.getElementById("mapOverlay").classList.add("open");
-      initMap();
-      syncMapMarkers();
-      requestWakeLock();
-
-      if (!("geolocation" in navigator)) {
-        document.getElementById("mapStatus").textContent = "Kein GPS verfügbar";
-        return;
-      }
-
-      gpsWatchId = navigator.geolocation.watchPosition(
-        pos => {
-          const { latitude: lat, longitude: lng, heading } = pos.coords;
-          lastPos = { lat, lng, heading };
-          document.getElementById("mapStatus").textContent =
-            `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-
-          if (!carMarker) {
-            const el = document.createElement("div");
-            el.className = "car-marker";
-            carMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
-          } else {
-            carMarker.setLngLat([lng, lat]);
-          }
-
-          if (followCar) {
-            map.easeTo({
-              center: [lng, lat],
-              bearing: typeof heading === "number" && !Number.isNaN(heading) ? heading : map.getBearing(),
-              duration: 500
-            });
-          }
-          updateRadar(lat, lng);
-        },
-        err => {
-          document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`;
-        },
-        { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 }
-      );
-    }
-
-    function stopMap() {
-      isMapOpen = false;
-      document.getElementById("mapOverlay").classList.remove("open");
-      if (gpsWatchId !== null) {
-        navigator.geolocation.clearWatch(gpsWatchId);
-        gpsWatchId = null;
-      }
-      releaseWakeLock();
-    }
-
-    document.getElementById("openMapBtn").addEventListener("click", startMap);
-    document.getElementById("closeMapBtn").addEventListener("click", stopMap);
-    document.getElementById("centerCarBtn").addEventListener("click", () => {
-      followCar = true;
-      if (lastPos && map) {
-        map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: 16.5, pitch: 62 });
-      }
-    });
-
-    render();
-  </script>
-</body>
-</html>
+      a.download = 
