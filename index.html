@@ -305,6 +305,11 @@
       justify-content: center;
       padding: 0;
     }
+    .zoom-btn.listening {
+      border-color: #38bdf8;
+      background: #0369a1;
+      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35);
+    }
 
     .speed-hud {
       position: fixed;
@@ -328,10 +333,78 @@
     #mapOverlay.pin-mode .speed-hud { display: none; }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
 
+    .target-pill {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 8;
+      background: rgba(2, 6, 23, 0.96);
+      border: 2px solid #38bdf8;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.9);
+      max-width: calc(100vw - 24px);
+    }
+    .target-pill.active { display: flex; }
+    .target-pill .dist { color: #38bdf8; white-space: nowrap; }
+    .target-pill .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .confirm-box {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 12;
+      width: min(320px, 90vw);
+      background: rgba(2, 6, 23, 0.98);
+      border: 2px solid #38bdf8;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 10px 34px rgba(0,0,0,0.95);
+    }
+    .confirm-box.open { display: block; }
+    .ring-wrap {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+    }
+    .ring-svg { width: 74px; height: 74px; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: #1e293b; stroke-width: 6; }
+    .ring-fg {
+      fill: none;
+      stroke: #38bdf8;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 188.5;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.1s linear;
+    }
+    .ring-num {
+      position: absolute;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .confirm-title { font-size: 0.95rem; font-weight: 800; color: #e2e8f0; margin-bottom: 4px; }
+    .confirm-target { font-size: 1.15rem; font-weight: 900; color: #facc15; margin-bottom: 12px; }
+    .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
     .edge-rail {
       position: fixed;
       top: 112px;
-      bottom: 24px;
+      bottom: 66px;
       z-index: 7;
       display: flex;
       flex-direction: column;
@@ -391,6 +464,7 @@
       max-width: 170px;
     }
     .house-pin.tip-100 { border-color: #facc15; }
+    .house-pin.target-pin { border-color: #38bdf8; box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.45), 0 3px 14px rgba(0,0,0,0.95); }
     .house-pin .pin-num { font-size: 0.78rem; font-weight: 900; color: #ffffff; }
     .house-pin .pin-name {
       font-size: 0.76rem;
@@ -459,12 +533,35 @@
     </div>
     <div class="speed-hud" id="speedHud">0<span>km/h</span></div>
     <div class="zoom-controls">
+      <button id="voiceTargetBtn" type="button" class="zoom-btn" aria-label="Sprachziel">🎤</button>
       <button id="zoomInBtn" type="button" class="zoom-btn" aria-label="Hineinzoomen">+</button>
       <button id="zoomOutBtn" type="button" class="zoom-btn" aria-label="Herauszoomen">−</button>
     </div>
     <div class="edge-rail left" id="edgeLeft"></div>
     <div class="edge-rail right" id="edgeRight"></div>
     <div id="mapCanvas"></div>
+
+    <div class="confirm-box" id="confirmBox" role="dialog" aria-live="polite">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 74 74">
+          <circle class="ring-bg" cx="37" cy="37" r="30"></circle>
+          <circle class="ring-fg" id="ringFg" cx="37" cy="37" r="30"></circle>
+        </svg>
+        <div class="ring-num" id="ringNum">5</div>
+      </div>
+      <div class="confirm-title">Meinst du diesen Kontakt?</div>
+      <div class="confirm-target" id="confirmTargetText">Zippro</div>
+      <div class="confirm-actions">
+        <button type="button" class="primary" id="confirmYesBtn">Ja</button>
+        <button type="button" class="ghost" id="confirmNoBtn">Nein</button>
+      </div>
+    </div>
+
+    <div class="target-pill" id="targetPill">
+      <span class="name" id="targetPillName">Zippro</span>
+      <span class="dist" id="targetPillDist">– m</span>
+      <button type="button" class="danger mini" id="clearTargetBtn">✕</button>
+    </div>
   </section>
 
   <dialog id="pinAssignDialog">
@@ -535,7 +632,7 @@
       <input type="hidden" id="personId" />
       <div class="field">
         <label>Name / Kürzel</label>
-        <input id="personName" type="text" placeholder="z. B. Bastian Witt" required />
+        <input id="personName" type="text" placeholder="z. B. Zippro" required />
       </div>
       <div class="field">
         <label>Stockwerk (EG bis 11. OG)</label>
@@ -579,6 +676,7 @@
     const MIN_ZOOM = 17.5;
     const MAX_ZOOM = 20.5;
     const ROAD_WIDTH_FACTOR = 1.1;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 30;
 
     const floorSelect = document.getElementById("personFloor");
     const pinFloorSelect = document.getElementById("pinFloorSelect");
@@ -655,6 +753,9 @@
     let isMapOpen = false;
     let isPinMode = false;
     let pendingPinCoords = null;
+    let activeTarget = null;
+    let pendingConfirmTarget = null;
+    let confirmTimerId = null;
     const styledLineWidths = new Set();
 
     window.syncAdapter = window.syncAdapter || null;
@@ -665,7 +766,10 @@
         try { window.syncAdapter.push(state); } catch (_) {}
       }
       render();
-      if (isMapOpen) syncMapMarkers();
+      if (isMapOpen) {
+        syncMapMarkers();
+        updateTargetLine();
+      }
     }
 
     function floorTone(floorIndex, hasElevator) {
@@ -995,6 +1099,11 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function formatDist(meters) {
+      if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+      return `${Math.round(meters)} m`;
+    }
+
     function bearingDegrees(lat1, lon1, lat2, lon2) {
       const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
       const dLon = toRad(lon2 - lon1);
@@ -1022,6 +1131,69 @@
         if (typeof copy[i + 1] === "number") copy[i + 1] = copy[i + 1] * ROAD_WIDTH_FACTOR;
       }
       return copy;
+    }
+
+    function ensureTargetLineLayer() {
+      if (!map) return;
+      const geojson = {
+        type: "FeatureCollection",
+        features: []
+      };
+      if (!map.getSource("target-thread-src")) {
+        map.addSource("target-thread-src", { type: "geojson", data: geojson });
+      }
+      if (!map.getLayer("target-thread-line")) {
+        map.addLayer({
+          id: "target-thread-line",
+          type: "line",
+          source: "target-thread-src",
+          paint: {
+            "line-color": "#38bdf8",
+            "line-width": 4,
+            "line-dasharray": [2.2, 1.8],
+            "line-opacity": 0.96
+          }
+        });
+      }
+    }
+
+    function updateTargetLine() {
+      const pill = document.getElementById("targetPill");
+      if (!activeTarget) {
+        pill.classList.remove("active");
+        if (map && map.getSource("target-thread-src")) {
+          map.getSource("target-thread-src").setData({ type: "FeatureCollection", features: [] });
+        }
+        return;
+      }
+      let houseRef = null;
+      for (const s of state.streets || []) {
+        const h = (s.houses || []).find(x => x.id === activeTarget.houseId);
+        if (h && typeof h.lat === "number" && typeof h.lng === "number") { houseRef = h; break; }
+      }
+      if (!houseRef) {
+        activeTarget = null;
+        pill.classList.remove("active");
+        return;
+      }
+      pill.classList.add("active");
+      document.getElementById("targetPillName").textContent = `${activeTarget.name} · ${activeTarget.street} ${houseRef.number}`;
+
+      const from = lastPos ? [lastPos.lng, lastPos.lat] : SCHWEDT_CENTER;
+      const to = [houseRef.lng, houseRef.lat];
+      const dist = distanceMeters(from[1], from[0], to[1], to[0]);
+      document.getElementById("targetPillDist").textContent = formatDist(dist);
+
+      if (map) {
+        ensureTargetLineLayer();
+        map.getSource("target-thread-src").setData({
+          type: "FeatureCollection",
+          features: [{
+            type: "Feature",
+            geometry: { type: "LineString", coordinates: [from, to] }
+          }]
+        });
+      }
     }
 
     function applyDarkRoadStyle() {
@@ -1088,6 +1260,8 @@
           }, anchor);
         }
       } catch (_) {}
+      ensureTargetLineLayer();
+      updateTargetLine();
     }
 
     function initMap() {
@@ -1136,11 +1310,12 @@
           const people = house.people || [];
           const first = people[0] || null;
           const isGold = houseTipLevel(house) === 100;
+          const isTarget = activeTarget && activeTarget.houseId === house.id;
           const nameText = first ? `${isGold ? "★ " : ""}${first.name}${people.length > 1 ? ` (+${people.length - 1})` : ""}` : "";
           const floorText = first ? personFloorText(first) : "";
 
           const el = document.createElement("div");
-          el.className = `house-pin${isGold ? " tip-100" : ""}`;
+          el.className = `house-pin${isGold ? " tip-100" : ""}${isTarget ? " target-pin" : ""}`;
           el.innerHTML = `<div class="pin-num">Nr. ${escapeHtml(house.number)}${house.approx ? "~" : ""}</div>`
             + (nameText ? `<div class="pin-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>` : "")
             + (floorText ? `<div class="pin-floor">${escapeHtml(floorText)}</div>` : "");
@@ -1155,13 +1330,132 @@
       }
     }
 
+    function findContactMatch(spokenText) {
+      const raw = String(spokenText || "").toLowerCase().trim();
+      const cleaned = raw
+        .replace(/^(navigiere\s*(mich\s*)?(zu|nach)|bring\s*mich\s*(zu|nach)|zeig\s*(mir\s*)?)\s*/i, "")
+        .trim();
+      const needle = cleaned || raw;
+      if (!needle) return null;
+
+      const candidates = [];
+      for (const s of state.streets || []) {
+        for (const h of s.houses || []) {
+          if (typeof h.lat !== "number" || typeof h.lng !== "number") continue;
+          for (const p of h.people || []) {
+            const nameLower = p.name.toLowerCase();
+            let score = 0;
+            if (nameLower === needle) score = 100;
+            else if (nameLower.includes(needle) || needle.includes(nameLower)) score = 80;
+            else {
+              const normA = nameLower.replace(/pp/g, "p");
+              const normB = needle.replace(/pp/g, "p");
+              if (normA === normB) score = 75;
+            }
+            if (score > 0) {
+              candidates.push({ score, personId: p.id, name: p.name, houseId: h.id, street: s.name, number: h.number, lat: h.lat, lng: h.lng });
+            }
+          }
+        }
+      }
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates[0] || null;
+    }
+
+    function closeConfirmBox() {
+      if (confirmTimerId) { clearInterval(confirmTimerId); confirmTimerId = null; }
+      pendingConfirmTarget = null;
+      document.getElementById("confirmBox").classList.remove("open");
+    }
+
+    function acceptConfirmTarget() {
+      if (!pendingConfirmTarget) return;
+      const chosen = pendingConfirmTarget;
+      closeConfirmBox();
+      activeTarget = chosen;
+      syncMapMarkers();
+      updateTargetLine();
+      if (map) {
+        map.easeTo({ center: [chosen.lng, chosen.lat], zoom: Math.max(map.getZoom(), 17.8), duration: 750 });
+      }
+    }
+
+    function startConfirmCountdown(match) {
+      closeConfirmBox();
+      pendingConfirmTarget = match;
+      const totalMs = 5000;
+      const start = Date.now();
+      const box = document.getElementById("confirmBox");
+      const ring = document.getElementById("ringFg");
+      const num = document.getElementById("ringNum");
+      document.getElementById("confirmTargetText").textContent = `${match.name} (${match.street} ${match.number})`;
+      ring.style.strokeDashoffset = "0";
+      num.textContent = "5";
+      box.classList.add("open");
+
+      confirmTimerId = setInterval(() => {
+        const leftMs = Math.max(0, totalMs - (Date.now() - start));
+        const ratio = leftMs / totalMs;
+        ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+        num.textContent = String(Math.max(1, Math.ceil(leftMs / 1000)));
+        if (leftMs <= 0) {
+          acceptConfirmTarget();
+        }
+      }, 80);
+    }
+
+    document.getElementById("confirmYesBtn").addEventListener("click", acceptConfirmTarget);
+    document.getElementById("confirmNoBtn").addEventListener("click", closeConfirmBox);
+    document.getElementById("clearTargetBtn").addEventListener("click", () => {
+      activeTarget = null;
+      syncMapMarkers();
+      updateTargetLine();
+    });
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const voiceBtn = document.getElementById("voiceTargetBtn");
+    voiceBtn.addEventListener("click", () => {
+      if (!SpeechRec) {
+        const typed = prompt("Kontaktname zum Ansteuern (z. B. Zippro):");
+        if (!typed) return;
+        const m = findContactMatch(typed);
+        if (!m) return alert(`Kein Kontakt mit Pin für „${typed}“ gefunden.`);
+        startConfirmCountdown(m);
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "de-DE";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      voiceBtn.classList.add("listening");
+      document.getElementById("mapStatus").textContent = "Höre zu …";
+
+      rec.onresult = ev => {
+        const transcript = ev.results[0][0].transcript || "";
+        const match = findContactMatch(transcript);
+        if (!match) {
+          document.getElementById("mapStatus").textContent = `Nichts gefunden für „${transcript}“`;
+          return;
+        }
+        document.getElementById("mapStatus").textContent = "Karte aktiv";
+        startConfirmCountdown(match);
+      };
+      rec.onerror = () => {
+        document.getElementById("mapStatus").textContent = "Sprache nicht erkannt";
+      };
+      rec.onend = () => {
+        voiceBtn.classList.remove("listening");
+      };
+      try { rec.start(); } catch (_) { voiceBtn.classList.remove("listening"); }
+    });
+
     function isHouseVisibleOnMap(house) {
       if (!map || typeof house.lat !== "number" || typeof house.lng !== "number") return false;
       try {
         const pt = map.project([house.lng, house.lat]);
         const c = map.getCanvas();
         const pad = 24;
-        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 24);
+        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 64);
       } catch (_) {
         return false;
       }
@@ -1207,6 +1501,7 @@
       }
       hits.sort((a, b) => a.dist - b.dist);
       renderEdgeChips(hits, lat, lng);
+      updateTargetLine();
     }
 
     function updateSpeedHud(rawKmh) {
@@ -1268,7 +1563,7 @@
           } else {
             dotMarker.setLngLat([lng, lat]);
           }
-          if (!isPinMode) {
+          if (!isPinMode && !activeTarget) {
             map.easeTo({
               center: [lng, lat],
               zoom: targetZoom,
@@ -1286,6 +1581,7 @@
     function stopMap() {
       isMapOpen = false;
       setPinMode(false);
+      closeConfirmBox();
       document.getElementById("mapOverlay").classList.remove("open");
       if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
       try { if (wakeLock) wakeLock.release(); } catch (_) {}
