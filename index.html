@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#111827" />
+  <meta name="theme-color" content="#050811" />
   <title>Schwedt Trinkgeld-Logbuch</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <style>
@@ -211,14 +211,15 @@
     .chance-btn.active-100 { background: #a16207; border-color: #facc15; }
     .empty { color: var(--muted); text-align: center; padding: 24px; }
 
-    /* Navigations-Overlay */
+    /* Dunkles Navigations-Overlay */
     #mapOverlay {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #cbd5e1;
+      background: #050811;
       display: none;
       flex-direction: column;
+      touch-action: none;
     }
     #mapOverlay.open { display: flex; }
     .map-topbar {
@@ -227,49 +228,74 @@
       justify-content: space-between;
       gap: 8px;
       padding: 8px 10px;
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(5, 8, 17, 0.96);
       border-bottom: 1px solid var(--border);
       z-index: 4;
     }
     .map-status { font-size: 0.78rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .map-controls { display: flex; gap: 6px; flex-shrink: 0; }
-    #mapCanvas { position: relative; flex: 1 1 auto; width: 100%; height: 100%; }
+    #mapCanvas { position: relative; flex: 1 1 auto; width: 100%; height: 100%; touch-action: none; }
 
+    /* Nur + und - Zoomtasten rechts */
+    .zoom-controls {
+      position: fixed;
+      right: 12px;
+      top: 112px;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .zoom-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid #64748b;
+      color: #f8fafc;
+      font-size: 1.4rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    /* Geschwindigkeit oben mittig, ab 50 km/h stufenweise rot */
     .speed-hud {
       position: fixed;
       top: 54px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 7;
-      padding: 6px 14px;
+      padding: 6px 15px;
       border-radius: 999px;
-      border: 2px solid rgba(255,255,255,0.45);
-      background: rgba(15, 23, 42, 0.92);
-      color: #4ade80;
+      border: 2px solid #94a3b8;
+      background: rgba(5, 8, 17, 0.94);
+      color: #f8fafc;
       font-weight: 900;
       font-size: 1.35rem;
       line-height: 1;
       letter-spacing: 0.02em;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.55);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.75);
       white-space: nowrap;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
-    .speed-hud.spd-ok { color: #4ade80; border-color: #4ade80; }
-    .speed-hud.spd-mid { color: #facc15; border-color: #facc15; }
-    .speed-hud.spd-fast { color: #f87171; border-color: #f87171; }
 
     .radar-panel {
       position: fixed;
       left: 10px;
       right: 10px;
       bottom: 10px;
-      z-index: 5;
-      background: rgba(15, 23, 42, 0.92);
+      z-index: 6;
+      background: rgba(15, 23, 42, 0.94);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 8px 10px;
-      max-height: 34vh;
+      max-height: 36vh;
       overflow-y: auto;
+      touch-action: pan-y;
     }
     .radar-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 4px; display: flex; justify-content: space-between; }
     .radar-item { border-radius: 8px; padding: 6px 8px; margin-top: 5px; border: 1.5px solid var(--frame-gold); background: rgba(11, 18, 32, 0.92); }
@@ -283,7 +309,7 @@
       cursor: pointer;
       text-align: center;
       line-height: 1.1;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
       max-width: 150px;
     }
     .house-pin .pin-num { font-size: 0.82rem; font-weight: 900; }
@@ -300,17 +326,16 @@
     .house-pin.tip-50 { background: #15803d; border-color: #4ade80; }
     .house-pin.tip-0 { background: #991b1b; border-color: #f87171; }
 
-    /* Klassischer Dreieck-Richtungspfeil */
-    .arrow-marker {
-      width: 46px;
-      height: 46px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65));
+    /* Ruhiger Standort-Punkt */
+    .dot-marker {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 7px rgba(56, 189, 248, 0.35), 0 3px 10px rgba(0, 0, 0, 0.85);
       pointer-events: none;
     }
-    .arrow-marker svg { width: 100%; height: 100%; }
   </style>
 </head>
 <body>
@@ -321,7 +346,7 @@
       <div class="meta" id="summaryMeta">Lokal gespeichert · Chronologisch</div>
     </div>
     <div class="toolbar">
-      <button id="openMapBtn" type="button" class="primary mini">3D-Karte</button>
+      <button id="openMapBtn" type="button" class="primary mini">Karte</button>
       <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
       <button id="exportBtn" type="button" class="mini">Backup</button>
       <button id="importBtn" type="button" class="ghost mini">Laden</button>
@@ -330,7 +355,7 @@
   </header>
 
   <form class="add-street" id="addStreetForm">
-    <input id="streetInput" type="text" placeholder="Straße eintragen (z. B. Seefeldring)" required />
+    <input id="streetInput" type="text" placeholder="Straße eintragen (z. B. Rosa-Luxemburg-Straße)" required />
     <button type="submit" class="primary">+ Straße</button>
   </form>
 
@@ -344,11 +369,15 @@
         <button id="closeMapBtn" type="button" class="danger mini">Schließen</button>
       </div>
     </div>
-    <div class="speed-hud spd-ok" id="speedHud">0<span>km/h</span></div>
+    <div class="speed-hud" id="speedHud">0<span>km/h</span></div>
+    <div class="zoom-controls">
+      <button id="zoomInBtn" type="button" class="zoom-btn" aria-label="Hineinzoomen">+</button>
+      <button id="zoomOutBtn" type="button" class="zoom-btn" aria-label="Herauszoomen">−</button>
+    </div>
     <div id="mapCanvas"></div>
     <aside class="radar-panel" id="radarPanel">
       <div class="radar-title">
-        <span>In der Nähe (≤ 160 m)</span>
+        <span>In der Nähe (≤ 300 m)</span>
         <span id="radarCount">0 Treffer</span>
       </div>
       <div id="radarList" class="meta">Noch keine GPS-Position oder keine Adresse im Umkreis.</div>
@@ -362,7 +391,7 @@
       <input type="hidden" id="houseId" />
       <div class="field">
         <label>Hausnummer</label>
-        <input id="houseNumber" type="text" placeholder="z. B. 27 oder 2D" required />
+        <input id="houseNumber" type="text" placeholder="z. B. 1 oder 27" required />
       </div>
       <div class="field">
         <label>Zusatz-Hinweis (z. B. Anfahrt über Gärten)</label>
@@ -421,9 +450,10 @@
     const FLOORS = ["EG", "1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG"];
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
-    const RADAR_RADIUS_M = 160;
-    const CAM_PITCH = 45;
-    const CAM_ZOOM = 19.2;
+    const RADAR_RADIUS_M = 300;
+    const DEFAULT_ZOOM = 18.8;
+    const MIN_ZOOM = 15.5;
+    const MAX_ZOOM = 20.5;
 
     const floorSelect = document.getElementById("personFloor");
     FLOORS.forEach((f, idx) => {
@@ -687,18 +717,7 @@
       importFile.value = "";
     });
 
-    let map = null, arrowMarker = null, arrowEl = null, houseMarkers = [], gpsWatchId = null, wakeLock = null, followCar = true, lastPos = null;
-
-    function createArrowElement() {
-      const wrap = document.createElement("div");
-      wrap.className = "arrow-marker";
-      wrap.innerHTML = `
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <polygon points="32,6 56,54 32,42 8,54" fill="#0284c7" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
-        </svg>
-      `;
-      return wrap;
-    }
+    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null, lastPos = null, currentZoom = DEFAULT_ZOOM, smoothSpeed = 0;
 
     function distanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000, toRad = d => d * Math.PI / 180;
@@ -707,19 +726,56 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function enableMoreHouseNumbers() {
+    function applyDarkRoadStyle() {
       if (!map) return;
-      const layers = map.getStyle().layers || [];
+      const style = map.getStyle();
+      const layers = style.layers || [];
+
       for (const layer of layers) {
-        if (layer.type !== "symbol") continue;
-        const id = (layer.id || "").toLowerCase();
-        const srcLayer = (layer["source-layer"] || "").toLowerCase();
-        if (id.includes("house") || id.includes("addr") || srcLayer.includes("housenum") || srcLayer.includes("address")) {
-          try {
-            map.setLayoutProperty(layer.id, "visibility", "visible");
-            map.setLayerZoomRange(layer.id, 15, 22);
-          } catch (_) {}
-        }
+        try {
+          const id = (layer.id || "").toLowerCase();
+          if (layer.type === "background") {
+            map.setPaintProperty(layer.id, "background-color", "#050811");
+          } else if (layer.type === "fill" && (id.includes("land") || id.includes("park") || id.includes("grass") || id.includes("urban"))) {
+            map.setPaintProperty(layer.id, "fill-color", "#0c111d");
+          } else if (layer.type === "fill" && id.includes("water")) {
+            map.setPaintProperty(layer.id, "fill-color", "#08182b");
+          } else if (layer.type === "line") {
+            if (id.includes("trunk") || id.includes("primary") || id.includes("motorway") || id.includes("highway")) {
+              map.setPaintProperty(layer.id, "line-color", "#facc15");
+              map.setPaintProperty(layer.id, "line-opacity", 0.95);
+            } else if (id.includes("road") || id.includes("street") || id.includes("path") || id.includes("track") || id.includes("foot") || id.includes("cycle")) {
+              map.setPaintProperty(layer.id, "line-color", "#f8fafc");
+              map.setPaintProperty(layer.id, "line-opacity", 0.85);
+            }
+          } else if (layer.type === "symbol") {
+            if (id.includes("house") || id.includes("addr")) {
+              map.setLayoutProperty(layer.id, "visibility", "visible");
+              map.setPaintProperty(layer.id, "text-color", "#e2e8f0");
+            } else if (layer.getLayout && layer.getLayout()["text-field"]) {
+              map.setPaintProperty(layer.id, "text-color", "#e2e8f0");
+              map.setPaintProperty(layer.id, "text-halo-color", "#050811");
+              map.setPaintProperty(layer.id, "text-halo-width", 1.5);
+            }
+          }
+        } catch (_) {}
+      }
+
+      const labelLayerId = (layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]) || {}).id;
+      if (!map.getLayer("schwedt-3d-buildings") && map.getSource("openmaptiles")) {
+        map.addLayer({
+          id: "schwedt-3d-buildings",
+          source: "openmaptiles",
+          "source-layer": "building",
+          type: "fill-extrusion",
+          minzoom: 14,
+          paint: {
+            "fill-extrusion-color": "#334155",
+            "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
+            "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+            "fill-extrusion-opacity": 0.9
+          }
+        }, labelLayerId);
       }
     }
 
@@ -729,16 +785,22 @@
         container: "mapCanvas",
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: SCHWEDT_CENTER,
-        zoom: CAM_ZOOM,
-        pitch: CAM_PITCH,
+        zoom: currentZoom,
+        pitch: 45,
         bearing: 0,
-        antialias: true
+        antialias: true,
+        dragPan: false,
+        dragRotate: false,
+        scrollZoom: false,
+        boxZoom: false,
+        doubleClickZoom: false,
+        touchZoomRotate: false,
+        keyboard: false
       });
       map.on("load", () => {
-        enableMoreHouseNumbers();
+        applyDarkRoadStyle();
         syncMapMarkers();
       });
-      map.on("dragstart", () => { followCar = false; });
     }
 
     function syncMapMarkers() {
@@ -763,9 +825,10 @@
 
     function updateRadar(lat, lng) {
       const hits = [];
+      let unmapped = 0;
       for (const street of state.streets || []) {
         for (const house of street.houses || []) {
-          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
+          if (typeof house.lat !== "number" || typeof house.lng !== "number") { unmapped++; continue; }
           const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
           if (dist <= RADAR_RADIUS_M) hits.push({ street, house, dist });
         }
@@ -773,7 +836,11 @@
       hits.sort((a, b) => a.dist - b.dist);
       document.getElementById("radarCount").textContent = `${hits.length} Treffer`;
       const listEl = document.getElementById("radarList");
-      if (!hits.length) { listEl.innerHTML = `<div class="meta">Keine Adressen im Umkreis von ${RADAR_RADIUS_M} m.</div>`; return; }
+      if (!hits.length) {
+        const hint = unmapped ? ` (${unmapped} ohne Karte – oben „Adressen suchen“)` : "";
+        listEl.innerHTML = `<div class="meta">Keine Adressen im Umkreis von ${RADAR_RADIUS_M} m${hint}.</div>`;
+        return;
+      }
       listEl.innerHTML = hits.map(({ street, house, dist }) => `
         <div class="radar-item">
           <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}</span><span class="meta">${dist} m</span></div>
@@ -787,39 +854,54 @@
       `).join("");
     }
 
-    function updateSpeedHud(kmh) {
+    function updateSpeedHud(rawKmh) {
+      smoothSpeed = smoothSpeed * 0.55 + rawKmh * 0.45;
+      const kmh = Math.max(0, Math.round(smoothSpeed));
       const el = document.getElementById("speedHud");
       el.innerHTML = `${kmh}<span>km/h</span>`;
-      el.classList.remove("spd-ok", "spd-mid", "spd-fast");
-      if (kmh > 80) el.classList.add("spd-fast");
-      else if (kmh >= 55) el.classList.add("spd-mid");
-      else el.classList.add("spd-ok");
+
+      if (kmh <= 50) {
+        el.style.color = "#f8fafc";
+        el.style.borderColor = "#64748b";
+        el.style.backgroundColor = "rgba(5, 8, 17, 0.94)";
+      } else if (kmh <= 60) {
+        const t = (kmh - 50) / 10;
+        const g = Math.round(140 * (1 - t));
+        const b = Math.round(140 * (1 - t));
+        el.style.color = `rgb(255, ${g}, ${b})`;
+        el.style.borderColor = `rgb(248, ${Math.round(90 * (1 - t))}, ${Math.round(90 * (1 - t))})`;
+        el.style.backgroundColor = "rgba(45, 10, 15, 0.94)";
+      } else {
+        const extra = Math.min((kmh - 60) / 40, 1);
+        const r = 255;
+        const g = Math.round(30 * (1 - extra));
+        const b = Math.round(30 * (1 - extra));
+        el.style.color = `rgb(${r}, ${g}, ${b})`;
+        el.style.borderColor = `rgb(255, ${g}, ${b})`;
+        el.style.backgroundColor = "rgba(95, 6, 12, 0.96)";
+      }
     }
 
     async function startMap() {
-      isMapOpen = true; followCar = true;
+      isMapOpen = true;
       document.getElementById("mapOverlay").classList.add("open");
       initMap(); syncMapMarkers();
       try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
       if (!("geolocation" in navigator)) { document.getElementById("mapStatus").textContent = "Kein GPS verfügbar"; return; }
       gpsWatchId = navigator.geolocation.watchPosition(pos => {
-        const { latitude: lat, longitude: lng, heading, speed } = pos.coords;
-        lastPos = { lat, lng, heading };
-        const kmh = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, Math.round(speed * 3.6)) : 0;
+        const { latitude: lat, longitude: lng, speed } = pos.coords;
+        lastPos = { lat, lng };
+        const kmh = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, speed * 3.6) : 0;
         updateSpeedHud(kmh);
         document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
         if (map) {
-          const bearing = typeof heading === "number" && !Number.isNaN(heading) ? heading : map.getBearing();
-          if (!arrowMarker) {
-            arrowEl = createArrowElement();
-            arrowMarker = new maplibregl.Marker({ element: arrowEl, rotationAlignment: "map" }).setLngLat([lng, lat]).addTo(map);
+          if (!dotMarker) {
+            const el = document.createElement("div"); el.className = "dot-marker";
+            dotMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
           } else {
-            arrowMarker.setLngLat([lng, lat]);
+            dotMarker.setLngLat([lng, lat]);
           }
-          if (arrowEl) arrowEl.style.transform = `rotate(${bearing}deg)`;
-          if (followCar) {
-            map.easeTo({ center: [lng, lat], zoom: CAM_ZOOM, pitch: CAM_PITCH, bearing, duration: 450 });
-          }
+          map.easeTo({ center: [lng, lat], zoom: currentZoom, pitch: 45, bearing: 0, duration: 450 });
         }
         updateRadar(lat, lng);
       }, err => { document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
@@ -833,11 +915,18 @@
       wakeLock = null;
     }
 
+    function stepZoom(delta) {
+      currentZoom = Math.min(Math.max(currentZoom + delta, MIN_ZOOM), MAX_ZOOM);
+      if (map) map.easeTo({ zoom: currentZoom, duration: 250 });
+    }
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => stepZoom(0.6));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => stepZoom(-0.6));
     document.getElementById("openMapBtn").addEventListener("click", startMap);
     document.getElementById("closeMapBtn").addEventListener("click", stopMap);
     document.getElementById("centerCarBtn").addEventListener("click", () => {
-      followCar = true;
-      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: CAM_ZOOM, pitch: CAM_PITCH });
+      currentZoom = DEFAULT_ZOOM;
+      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: currentZoom, pitch: 45, bearing: 0 });
     });
 
     render();
