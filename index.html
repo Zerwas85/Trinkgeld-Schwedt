@@ -601,8 +601,9 @@
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
     const BASE_IDLE_ZOOM = 18.4;
-    const BASE_FAST_ZOOM = 14.5;
-    const MIN_ZOOM = 12.0;
+    // 75 % des bisherigen Herauszoom-Wegs (18.4 -> 14.5 waren 3.9 Stufen; 0.75 * 3.9 = 2.925 -> 15.475)
+    const BASE_FAST_ZOOM = 15.5;
+    const MIN_ZOOM = 15.5;
     const MAX_ZOOM = 20.5;
 
     const floorSelect = document.getElementById("personFloor");
@@ -679,8 +680,14 @@
     let isPinMode = false;
     let pendingPinCoords = null;
 
+    // Optionaler Hook für spätere Cloud-/Firebase-Synchronisation
+    window.syncAdapter = window.syncAdapter || null;
+
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (window.syncAdapter && typeof window.syncAdapter.push === "function") {
+        try { window.syncAdapter.push(state); } catch (_) {}
+      }
       render();
       if (isMapOpen) syncMapMarkers();
     }
@@ -1242,4 +1249,3 @@
   </script>
 </body>
 </html>
-
