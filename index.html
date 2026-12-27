@@ -32,6 +32,17 @@
       padding: 10px;
       padding-bottom: 64px;
     }
+    #errBox {
+      display: none;
+      background: #7f1d1d;
+      border: 1px solid #f87171;
+      color: #fef2f2;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+    }
     header {
       display: flex;
       flex-wrap: wrap;
@@ -134,15 +145,9 @@
       background-color: var(--panel-2);
       overflow: hidden;
     }
-    .floor-bg-green {
-      background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-green));
-    }
-    .floor-bg-yellow {
-      background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-yellow));
-    }
-    .floor-bg-red {
-      background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-red));
-    }
+    .floor-bg-green { background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-green)); }
+    .floor-bg-yellow { background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-yellow)); }
+    .floor-bg-red { background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-red)); }
 
     .person-name {
       font-weight: 800;
@@ -167,18 +172,8 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .trend {
-      display: inline-flex;
-      gap: 3px;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.65);
-    }
+    .trend { display: inline-flex; gap: 3px; align-items: center; flex-shrink: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.65); }
     .dot.p100 { background: var(--tip-gold); }
     .dot.p50 { background: var(--tip-green); }
     .dot.p0 { background: var(--tip-red); }
@@ -209,19 +204,13 @@
       justify-content: space-between;
       align-items: center;
     }
-    .chance-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .chance-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
     .chance-btn { padding: 8px 6px; text-align: center; }
     .chance-btn.active-0 { background: #991b1b; border-color: #f87171; }
     .chance-btn.active-50 { background: #15803d; border-color: #4ade80; }
     .chance-btn.active-100 { background: #a16207; border-color: #facc15; }
     .empty { color: var(--muted); text-align: center; padding: 24px; }
 
-    /* 3D-Karten-Overlay */
     #mapOverlay {
       position: fixed;
       inset: 0;
@@ -241,21 +230,9 @@
       border-bottom: 1px solid var(--border);
       z-index: 4;
     }
-    .map-status {
-      font-size: 0.78rem;
-      color: #e2e8f0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .map-status { font-size: 0.78rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .map-controls { display: flex; gap: 6px; flex-shrink: 0; }
-    #mapCanvas {
-      position: relative;
-      flex: 1 1 auto;
-      width: 100%;
-      height: 100%;
-    }
-    /* Kleine GPS-Geschwindigkeit unten links */
+    #mapCanvas { position: relative; flex: 1 1 auto; width: 100%; height: 100%; }
     .speed-badge {
       position: fixed;
       left: 10px;
@@ -269,14 +246,8 @@
       font-weight: 800;
       font-size: 0.85rem;
       line-height: 1.1;
-      backdrop-filter: blur(6px);
     }
-    .speed-badge span {
-      font-size: 0.65rem;
-      font-weight: 500;
-      color: #94a3b8;
-      margin-left: 2px;
-    }
+    .speed-badge span { font-size: 0.65rem; font-weight: 500; color: #94a3b8; margin-left: 2px; }
     .radar-panel {
       position: fixed;
       left: 10px;
@@ -287,58 +258,21 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 8px 10px;
-      backdrop-filter: blur(8px);
       max-height: 36vh;
       overflow-y: auto;
     }
-    .radar-title {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: #94a3b8;
-      margin-bottom: 4px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .radar-item {
-      border-radius: 8px;
-      padding: 6px 8px;
-      margin-top: 5px;
-      border: 1.5px solid var(--frame-gold);
-      background: rgba(11, 18, 32, 0.92);
-    }
-    .radar-item-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 0.86rem;
-    }
-    .house-pin {
-      padding: 3px 7px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      color: #f8fafc;
-      border: 2px solid #f8fafc;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-      cursor: pointer;
-      white-space: nowrap;
-    }
+    .radar-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .radar-item { border-radius: 8px; padding: 6px 8px; margin-top: 5px; border: 1.5px solid var(--frame-gold); background: rgba(11, 18, 32, 0.92); }
+    .radar-item-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 0.86rem; }
+    .house-pin { padding: 3px 7px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: #f8fafc; border: 2px solid #f8fafc; cursor: pointer; white-space: nowrap; }
     .house-pin.tip-100 { background: #a16207; border-color: #facc15; }
     .house-pin.tip-50 { background: #15803d; border-color: #4ade80; }
     .house-pin.tip-0 { background: #991b1b; border-color: #f87171; }
-    .car-marker {
-      width: 26px;
-      height: 26px;
-      border-radius: 999px;
-      background: #0284c7;
-      border: 3px solid #ffffff;
-      box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.35), 0 3px 10px rgba(0,0,0,0.6);
-    }
+    .car-marker { width: 26px; height: 26px; border-radius: 999px; background: #0284c7; border: 3px solid #ffffff; box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.35); }
   </style>
 </head>
 <body>
+  <div id="errBox"></div>
   <header>
     <div>
       <h1>Schwedt Trinkgeld-Logbuch</h1>
@@ -360,7 +294,6 @@
 
   <main id="app"></main>
 
-  <!-- 3D-Live-Karten-Overlay -->
   <section id="mapOverlay" aria-label="3D-Karte Schwedt/Oder">
     <div class="map-topbar">
       <div class="map-status" id="mapStatus">GPS wird gestartet …</div>
@@ -437,6 +370,13 @@
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script>
+    const errBox = document.getElementById("errBox");
+    function showErr(msg) {
+      errBox.style.display = "block";
+      errBox.textContent = "Fehler: " + msg;
+    }
+    window.addEventListener("error", e => showErr(e.message || "Unbekannter Skriptfehler"));
+
     const STORAGE_KEY = "schwedt_tip_log_v3";
     const PREV_KEYS = ["schwedt_tip_log_v2", "schwedt_tip_log_v1"];
     const FLOORS = ["EG", "1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG"];
@@ -457,7 +397,7 @@
     const chanceButtons = [...document.querySelectorAll(".chance-btn")];
     function setChance(val) {
       selectedChance = CHANCES.includes(Number(val)) ? Number(val) : 0;
-      chanceBadge.textContent = `${selectedChance} %`;
+      chanceBadge.textContent = selectedChance + " %";
       chanceButtons.forEach(btn => {
         const v = Number(btn.dataset.chance);
         btn.classList.toggle("active-0", v === 0 && selectedChance === 0);
@@ -465,29 +405,21 @@
         btn.classList.toggle("active-100", v === 100 && selectedChance === 100);
       });
     }
-    chanceButtons.forEach(btn => {
-      btn.addEventListener("click", () => setChance(Number(btn.dataset.chance)));
-    });
+    chanceButtons.forEach(btn => btn.addEventListener("click", () => setChance(Number(btn.dataset.chance))));
 
-    function uid() {
-      return Math.random().toString(36).slice(2, 10);
-    }
+    function uid() { return Math.random().toString(36).slice(2, 10); }
 
     function toChance(val) {
-      if (typeof val === "number") {
-        if (val >= 75) return 100;
-        if (val >= 25) return 50;
-        return 0;
-      }
+      if (typeof val === "number") return val >= 75 ? 100 : (val >= 25 ? 50 : 0);
       if (typeof val === "boolean") return val ? 100 : 0;
-      if (typeof val?.chance === "number") return toChance(val.chance);
-      if (typeof val?.gotTip === "boolean") return val.gotTip ? 100 : 0;
-      if (typeof val?.amount === "number") return val.amount >= 3 ? 100 : (val.amount > 0 ? 50 : 0);
+      if (val && typeof val.chance === "number") return toChance(val.chance);
+      if (val && typeof val.gotTip === "boolean") return val.gotTip ? 100 : 0;
+      if (val && typeof val.amount === "number") return val.amount >= 3 ? 100 : (val.amount > 0 ? 50 : 0);
       return 0;
     }
 
     function normalizeState(rawObj) {
-      const streets = Array.isArray(rawObj?.streets) ? rawObj.streets : [];
+      const streets = Array.isArray(rawObj && rawObj.streets) ? rawObj.streets : [];
       return {
         streets: streets.map(s => ({
           id: s.id || uid(),
@@ -501,7 +433,8 @@
             people: (Array.isArray(h.people) ? h.people : []).map(p => {
               const rawTrend = Array.isArray(p.trend) ? p.trend : (Array.isArray(p.history) ? p.history : []);
               const trend = rawTrend.map(toChance).slice(-5);
-              const chance = typeof p.chance === "number" ? toChance(p.chance) : (trend.length ? trend[trend.length - 1] : 0);
+              const lastTrend = trend.length ? trend[trend.length - 1] : 0;
+              const chance = typeof p.chance === "number" ? toChance(p.chance) : lastTrend;
               return {
                 id: p.id || uid(),
                 name: String(p.name || ""),
@@ -518,8 +451,7 @@
 
     function loadData() {
       try {
-        const keys = [STORAGE_KEY, ...PREV_KEYS];
-        for (const k of keys) {
+        for (const k of [STORAGE_KEY, ...PREV_KEYS]) {
           const raw = localStorage.getItem(k);
           if (raw) return normalizeState(JSON.parse(raw));
         }
@@ -528,6 +460,7 @@
     }
 
     let state = loadData();
+    let isMapOpen = false;
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -544,14 +477,12 @@
     function houseTipLevel(house) {
       const people = house.people || [];
       if (!people.length) return 0;
-      const maxChance = Math.max(...people.map(p => toChance(p.chance ?? (p.trend?.at(-1) ?? 0))));
-      return toChance(maxChance);
+      const vals = people.map(p => toChance(p.chance ?? (p.trend && p.trend.length ? p.trend[p.trend.length - 1] : 0)));
+      return toChance(Math.max.apply(null, vals));
     }
 
     function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
 
     function render() {
@@ -575,9 +506,7 @@
       app.innerHTML = streets.map(street => {
         const housesHtml = (street.houses || []).map(house => {
           const hasGeo = typeof house.lat === "number" && typeof house.lng === "number";
-          const geoBadge = hasGeo
-            ? `<span class="geo-badge ok">Karte OK</span>`
-            : `<span class="geo-badge warn">ohne Karte</span>`;
+          const geoBadge = hasGeo ? `<span class="geo-badge ok">Karte OK</span>` : `<span class="geo-badge warn">ohne Karte</span>`;
 
           const peopleHtml = (house.people || []).map(person => {
             const trend = (person.trend || []).slice(-5);
@@ -646,11 +575,9 @@
       }).join("");
     }
 
-    // Geocoding via OpenStreetMap Nominatim (einmalig pro Adresse, dann gecacht)
     async function fetchSchwedtCoords(streetName, houseNumber) {
       const q = encodeURIComponent(`${streetName} ${houseNumber}, 16303 Schwedt/Oder, Deutschland`);
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`;
-      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error("Netzwerkfehler");
       const data = await res.json();
       if (!Array.isArray(data) || !data.length) return null;
@@ -659,19 +586,16 @@
 
     window.geocodeHouseById = async (streetId, houseId) => {
       const street = state.streets.find(s => s.id === streetId);
-      const house = street?.houses.find(h => h.id === houseId);
+      const house = street && street.houses.find(h => h.id === houseId);
       if (!street || !house) return;
       try {
         const coords = await fetchSchwedtCoords(street.name, house.number);
-        if (!coords) {
-          alert(`Für ${street.name} ${house.number} keine Adresse auf der Karte gefunden.`);
-          return;
-        }
+        if (!coords) return alert(`Für ${street.name} ${house.number} keine Adresse gefunden.`);
         house.lat = coords.lat;
         house.lng = coords.lng;
         saveData();
       } catch (_) {
-        alert("Suche fehlgeschlagen (keine Verbindung oder Limit).");
+        alert("Suche fehlgeschlagen.");
       }
     };
 
@@ -679,24 +603,15 @@
       const pending = [];
       for (const s of state.streets) {
         for (const h of s.houses || []) {
-          if (typeof h.lat !== "number" || typeof h.lng !== "number") {
-            pending.push({ s, h });
-          }
+          if (typeof h.lat !== "number" || typeof h.lng !== "number") pending.push({ s, h });
         }
       }
-      if (!pending.length) {
-        alert("Alle Einträge sind bereits auf der Karte.");
-        return;
-      }
+      if (!pending.length) return alert("Alle Einträge sind bereits auf der Karte.");
       let ok = 0;
-      for (const { s, h } of pending) {
+      for (const item of pending) {
         try {
-          const coords = await fetchSchwedtCoords(s.name, h.number);
-          if (coords) {
-            h.lat = coords.lat;
-            h.lng = coords.lng;
-            ok++;
-          }
+          const coords = await fetchSchwedtCoords(item.s.name, item.h.number);
+          if (coords) { item.h.lat = coords.lat; item.h.lng = coords.lng; ok++; }
           await new Promise(r => setTimeout(r, 1100));
         } catch (_) {}
       }
@@ -704,7 +619,6 @@
       alert(`${ok} von ${pending.length} Ergebnissen gefunden.`);
     });
 
-    // CRUD Straßen / Häuser / Personen
     document.getElementById("addStreetForm").addEventListener("submit", e => {
       e.preventDefault();
       const input = document.getElementById("streetInput");
@@ -722,8 +636,8 @@
       document.getElementById("houseDialogTitle").textContent = house ? "Hausnummer / Hinweis" : "Neue Hausnummer";
       document.getElementById("houseStreetId").value = streetId;
       document.getElementById("houseId").value = houseId || "";
-      document.getElementById("houseNumber").value = house?.number || "";
-      document.getElementById("houseNote").value = house?.note || "";
+      document.getElementById("houseNumber").value = house ? house.number : "";
+      document.getElementById("houseNote").value = house ? house.note : "";
       houseDialog.showModal();
     };
     document.getElementById("closeHouseDialog").onclick = () => houseDialog.close();
@@ -734,26 +648,19 @@
       const number = document.getElementById("houseNumber").value.trim();
       const note = document.getElementById("houseNote").value.trim();
       if (!street || !number) return;
-
       let targetHouse;
       if (houseId) {
         targetHouse = street.houses.find(x => x.id === houseId);
-        const numberChanged = targetHouse.number !== number;
+        const changed = targetHouse.number !== number;
         targetHouse.number = number;
         targetHouse.note = note;
-        if (numberChanged || typeof targetHouse.lat !== "number") {
-          try {
-            const c = await fetchSchwedtCoords(street.name, number);
-            if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; }
-          } catch (_) {}
+        if (changed || typeof targetHouse.lat !== "number") {
+          try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; } } catch (_) {}
         }
       } else {
         targetHouse = { id: uid(), number, note, lat: null, lng: null, people: [] };
         street.houses.push(targetHouse);
-        try {
-          const c = await fetchSchwedtCoords(street.name, number);
-          if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; }
-        } catch (_) {}
+        try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; } } catch (_) {}
       }
       houseDialog.close();
       saveData();
@@ -769,10 +676,10 @@
       document.getElementById("personStreetId").value = streetId;
       document.getElementById("personHouseId").value = houseId;
       document.getElementById("personId").value = personId || "";
-      document.getElementById("personName").value = person?.name || "";
-      document.getElementById("personFloor").value = String(person?.floorIndex ?? 0);
-      document.getElementById("personElevator").checked = Boolean(person?.elevator);
-      const initialChance = person ? toChance(person.chance ?? (person.trend?.at(-1) ?? 0)) : 0;
+      document.getElementById("personName").value = person ? person.name : "";
+      document.getElementById("personFloor").value = String(person ? person.floorIndex : 0);
+      document.getElementById("personElevator").checked = Boolean(person && person.elevator);
+      const initialChance = person ? toChance(person.chance ?? (person.trend && person.trend.length ? person.trend[person.trend.length - 1] : 0)) : 0;
       setChance(initialChance);
       chanceAccordion.open = false;
       personDialog.showModal();
@@ -787,14 +694,10 @@
       const floorIndex = Math.min(Math.max(Number(document.getElementById("personFloor").value), 0), FLOORS.length - 1);
       const elevator = document.getElementById("personElevator").checked;
       if (!name) return;
-
       if (personId) {
         const p = house.people.find(x => x.id === personId);
-        p.name = name;
-        p.floorIndex = floorIndex;
-        p.elevator = elevator;
-        p.chance = selectedChance;
-        p.trend = [...(p.trend || []), selectedChance].slice(-5);
+        p.name = name; p.floorIndex = floorIndex; p.elevator = elevator; p.chance = selectedChance;
+        p.trend = (p.trend || []).concat(selectedChance).slice(-5);
       } else {
         house.people.push({ id: uid(), name, floorIndex, elevator, chance: selectedChance, trend: [selectedChance] });
       }
@@ -802,29 +705,167 @@
       saveData();
     });
 
-    window.deleteStreet = id => {
-      if (!confirm("Straße löschen?")) return;
-      state.streets = state.streets.filter(s => s.id !== id);
-      saveData();
-    };
-    window.deleteHouse = (sId, hId) => {
-      if (!confirm("Hausnummer löschen?")) return;
-      const s = state.streets.find(x => x.id === sId);
-      s.houses = s.houses.filter(h => h.id !== hId);
-      saveData();
-    };
-    window.deletePerson = (sId, hId, pId) => {
-      if (!confirm("Person löschen?")) return;
-      const s = state.streets.find(x => x.id === sId);
-      const h = s.houses.find(x => x.id === hId);
-      h.people = h.people.filter(p => p.id !== pId);
-      saveData();
-    };
+    window.deleteStreet = id => { if (confirm("Straße löschen?")) { state.streets = state.streets.filter(s => s.id !== id); saveData(); } };
+    window.deleteHouse = (sId, hId) => { if (confirm("Hausnummer löschen?")) { const s = state.streets.find(x => x.id === sId); s.houses = s.houses.filter(h => h.id !== hId); saveData(); } };
+    window.deletePerson = (sId, hId, pId) => { if (confirm("Person löschen?")) { const s = state.streets.find(x => x.id === sId); const h = s.houses.find(x => x.id === hId); h.people = h.people.filter(p => p.id !== pId); saveData(); } };
 
     document.getElementById("exportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const date = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = 
+      a.download = `schwedt-trinkgeld-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const file = importFile.files && importFile.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (!Array.isArray(parsed.streets)) throw new Error("Ungültig");
+        state = normalizeState(parsed);
+        saveData();
+        alert("Backup geladen.");
+      } catch (_) { alert("Backup konnte nicht gelesen werden."); }
+      importFile.value = "";
+    });
+
+    let map = null, carMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null, followCar = true, lastPos = null;
+
+    function distanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function initMap() {
+      if (map || typeof maplibregl === "undefined") return;
+      map = new maplibregl.Map({
+        container: "mapCanvas",
+        style: "https://tiles.openfreemap.org/styles/liberty",
+        center: SCHWEDT_CENTER,
+        zoom: 17.8,
+        pitch: 72,
+        bearing: 0,
+        antialias: true
+      });
+      map.on("load", () => {
+        const layers = map.getStyle().layers || [];
+        const labelLayerId = (layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]) || {}).id;
+        if (!map.getLayer("schwedt-3d-buildings") && map.getSource("openmaptiles")) {
+          map.addLayer({
+            id: "schwedt-3d-buildings",
+            source: "openmaptiles",
+            "source-layer": "building",
+            type: "fill-extrusion",
+            minzoom: 14,
+            paint: {
+              "fill-extrusion-color": "#94a3b8",
+              "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
+              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+              "fill-extrusion-opacity": 0.9
+            }
+          }, labelLayerId);
+        }
+        syncMapMarkers();
+      });
+      map.on("dragstart", () => { followCar = false; });
+    }
+
+    function syncMapMarkers() {
+      if (!map) return;
+      houseMarkers.forEach(m => m.remove());
+      houseMarkers = [];
+      for (const street of state.streets || []) {
+        for (const house of street.houses || []) {
+          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
+          const el = document.createElement("div");
+          el.className = `house-pin tip-${houseTipLevel(house)}`;
+          el.textContent = house.number;
+          el.addEventListener("click", () => {
+            const names = (house.people || []).map(p => `${p.name} (${FLOORS[p.floorIndex] || "EG"}${p.elevator ? ", Lift" : ""})`).join(" · ");
+            alert(`${street.name} ${house.number}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
+          });
+          houseMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([house.lng, house.lat]).addTo(map));
+        }
+      }
+    }
+
+    function updateRadar(lat, lng) {
+      const hits = [];
+      for (const street of state.streets || []) {
+        for (const house of street.houses || []) {
+          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
+          const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
+          if (dist <= RADAR_RADIUS_M) hits.push({ street, house, dist });
+        }
+      }
+      hits.sort((a, b) => a.dist - b.dist);
+      document.getElementById("radarCount").textContent = `${hits.length} Treffer`;
+      const listEl = document.getElementById("radarList");
+      if (!hits.length) {
+        listEl.innerHTML = `<div class="meta">Keine Adressen im Umkreis von ${RADAR_RADIUS_M} m.</div>`;
+        return;
+      }
+      listEl.innerHTML = hits.map(({ street, house, dist }) => `
+        <div class="radar-item">
+          <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}</span><span class="meta">${dist} m</span></div>
+          ${house.note ? `<div class="meta" style="margin-top:3px;">${escapeHtml(house.note)}</div>` : ""}
+          ${(house.people || []).map(p => {
+            const chance = toChance(p.chance ?? (p.trend && p.trend.length ? p.trend[p.trend.length - 1] : 0));
+            const fTone = floorTone(p.floorIndex ?? 0, Boolean(p.elevator));
+            return `<div class="person-row"><div class="person-floor-bar floor-bg-${fTone}"><span class="floor-tag">${FLOORS[p.floorIndex] || "EG"}${p.elevator ? " · Lift" : ""}</span><span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(p.name)}</span><span class="meta">${chance} %</span></div></div>`;
+          }).join("")}
+        </div>
+      `).join("");
+    }
+
+    async function startMap() {
+      isMapOpen = true;
+      followCar = true;
+      document.getElementById("mapOverlay").classList.add("open");
+      initMap();
+      syncMapMarkers();
+      try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+      if (!("geolocation" in navigator)) { document.getElementById("mapStatus").textContent = "Kein GPS verfügbar"; return; }
+      gpsWatchId = navigator.geolocation.watchPosition(pos => {
+        const { latitude: lat, longitude: lng, heading, speed } = pos.coords;
+        lastPos = { lat, lng, heading };
+        const kmh = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, Math.round(speed * 3.6)) : 0;
+        document.getElementById("speedBadge").innerHTML = `${kmh}<span>km/h</span>`;
+        document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        if (map) {
+          if (!carMarker) {
+            const el = document.createElement("div"); el.className = "car-marker";
+            carMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+          } else carMarker.setLngLat([lng, lat]);
+          if (followCar) map.easeTo({ center: [lng, lat], zoom: 17.8, pitch: 72, bearing: typeof heading === "number" && !Number.isNaN(heading) ? heading : map.getBearing(), duration: 500 });
+        }
+        updateRadar(lat, lng);
+      }, err => { document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
+    }
+
+    function stopMap() {
+      isMapOpen = false;
+      document.getElementById("mapOverlay").classList.remove("open");
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+      try { if (wakeLock) wakeLock.release(); } catch (_) {}
+      wakeLock = null;
+    }
+
+    document.getElementById("openMapBtn").addEventListener("click", startMap);
+    document.getElementById("closeMapBtn").addEventListener("click", stopMap);
+    document.getElementById("centerCarBtn").addEventListener("click", () => {
+      followCar = true;
+      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: 17.8, pitch: 72 });
+    });
+
+    render();
+  </script>
+</body>
+</html>
