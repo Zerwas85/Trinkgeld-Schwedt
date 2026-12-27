@@ -600,10 +600,10 @@
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
-    const BASE_IDLE_ZOOM = 16.8;
-    const BASE_FAST_ZOOM = 13.2;
+    const BASE_IDLE_ZOOM = 15.8;
+    const BASE_FAST_ZOOM = 13.0;
     const MIN_ZOOM = 11.5;
-    const MAX_ZOOM = 18.2;
+    const MAX_ZOOM = 18.0;
 
     const floorSelect = document.getElementById("personFloor");
     FLOORS.forEach((f, idx) => {
@@ -975,28 +975,35 @@
 
     function applyDarkRoadStyle() {
       if (!map) return;
-      const layers = map.getStyle().layers || [];
+      const style = map.getStyle();
+      const layers = (style && style.layers) || [];
+      let styledCount = 0;
 
       for (const layer of layers) {
         try {
           const id = (layer.id || "").toLowerCase();
           if (layer.type === "background") {
             map.setPaintProperty(layer.id, "background-color", "#050811");
+            styledCount++;
           } else if (layer.type === "fill" && (id.includes("land") || id.includes("park") || id.includes("grass") || id.includes("urban"))) {
             map.setPaintProperty(layer.id, "fill-color", "#0c111d");
+            styledCount++;
           } else if (layer.type === "fill" && id.includes("water")) {
             map.setPaintProperty(layer.id, "fill-color", "#08182b");
+            styledCount++;
           } else if (layer.type === "line") {
             if (id.includes("trunk") || id.includes("primary") || id.includes("motorway") || id.includes("highway")) {
               map.setPaintProperty(layer.id, "line-color", "#facc15");
               map.setPaintProperty(layer.id, "line-opacity", 0.95);
+              styledCount++;
             } else if (id.includes("path") || id.includes("track") || id.includes("foot") || id.includes("cycle") || id.includes("pedestrian") || id.includes("steps")) {
               map.setPaintProperty(layer.id, "line-color", "#ffffff");
-              map.setPaintProperty(layer.id, "line-opacity", 0.9);
-              map.setPaintProperty(layer.id, "line-dasharray", [1, 2]);
+              map.setPaintProperty(layer.id, "line-opacity", 0.85);
+              styledCount++;
             } else if (id.includes("road") || id.includes("street") || id.includes("secondary") || id.includes("tertiary") || id.includes("residential") || id.includes("service") || id.includes("minor") || id.includes("unclassified") || id.includes("living")) {
               map.setPaintProperty(layer.id, "line-color", "#ef4444");
               map.setPaintProperty(layer.id, "line-opacity", 0.92);
+              styledCount++;
             }
           } else if (layer.type === "symbol") {
             if (id.includes("house") || id.includes("addr")) {
@@ -1013,53 +1020,18 @@
         } catch (_) {}
       }
 
-      const labelLayerId = (layers.find(l => l.type === "symbol" && l.layout && l.layout["text-field"]) || {}).id;
-      try {
-        if (!map.getLayer("schwedt-3d-buildings") && map.getSource("openmaptiles")) {
-          map.addLayer({
-            id: "schwedt-3d-buildings",
-            source: "openmaptiles",
-            "source-layer": "building",
-            type: "fill-extrusion",
-            minzoom: 14,
-            maxzoom: 18.5,
-            paint: {
-              "fill-extrusion-color": "#334155",
-              "fill-extrusion-height": ["coalesce", ["get", "render_height"], 10],
-              "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-              "fill-extrusion-opacity": 0.9
-            }
-          }, labelLayerId);
-        }
-      } catch (_) {}
-
-      try {
-        if (!map.getLayer("schwedt-housenumbers") && map.getSource("openmaptiles")) {
-          map.addLayer({
-            id: "schwedt-housenumbers",
-            source: "openmaptiles",
-            "source-layer": "housenumber",
-            type: "symbol",
-            minzoom: 15,
-            maxzoom: 18.5,
-            layout: {
-              "text-field": ["get", "housenumber"],
-              "text-size": 12,
-              "text-allow-overlap": false,
-              "text-ignore-placement": false
-            },
-            paint: {
-              "text-color": "#60a5fa",
-              "text-halo-color": "#000000",
-              "text-halo-width": 2.2
-            }
-          });
-        }
-      } catch (_) {}
+      document.getElementById("mapStatus").textContent = `Karte aktiv (${styledCount}/${layers.length} Layer)`;
     }
 
     function initMap() {
-      if (map || typeof maplibregl === "undefined") return;
+      if (typeof maplibregl === "undefined") {
+        showErr("MapLibre GL konnte nicht geladen werden.");
+        return;
+      }
+      if (map) {
+        map.resize();
+        return;
+      }
       map = new maplibregl.Map({
         container: "mapCanvas",
         style: "https://tiles.openfreemap.org/styles/liberty",
@@ -1077,6 +1049,10 @@
         doubleClickZoom: false,
         touchZoomRotate: false,
         keyboard: false
+      });
+      map.on("error", e => {
+        const msg = (e && e.error && e.error.message) || "Karten-/Tile-Fehler";
+        document.getElementById("mapStatus").textContent = msg;
       });
       map.on("load", () => {
         applyDarkRoadStyle();
@@ -1215,7 +1191,7 @@
       setPinMode(false);
       document.getElementById("mapOverlay").classList.add("open");
       initMap(); syncMapMarkers();
-      setTimeout(() => { if (map) map.resize(); }, 80);
+      setTimeout(() => { if (map) { map.resize(); applyDarkRoadStyle(); } }, 120);
       try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
       if (!("geolocation" in navigator)) { document.getElementById("mapStatus").textContent = "Kein GPS verfügbar"; return; }
       gpsWatchId = navigator.geolocation.watchPosition(pos => {
@@ -1232,7 +1208,6 @@
 
         const kmhSmooth = updateSpeedHud(mps * 3.6);
         const targetZoom = computeTargetZoom(kmhSmooth);
-        document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
         if (map) {
           if (!dotMarker) {
             const el = document.createElement("div"); el.className = "dot-marker";
