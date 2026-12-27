@@ -403,11 +403,12 @@
     <div>
       <h1>Schwedt Trinkgeld-Logbuch</h1>
       <div class="meta" id="summaryMeta">Lokal gespeichert · Chronologisch</div>
+      <div class="meta" id="backupMeta">Letzte Sicherung: –</div>
     </div>
     <nav class="toolbar" aria-label="Hauptnavigation">
       <button id="openMapBtn" type="button" class="primary mini">Karte</button>
       <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
-      <button id="exportBtn" type="button" class="mini">Backup</button>
+      <button id="exportBtn" type="button" class="mini">Dateien sichern</button>
       <button id="importBtn" type="button" class="ghost mini">Laden</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden />
     </nav>
@@ -545,11 +546,12 @@
 
     const STORAGE_KEY = "schwedt_tip_log_v3";
     const PREV_KEYS = ["schwedt_tip_log_v2", "schwedt_tip_log_v1"];
+    const LAST_BACKUP_KEY = "schwedt_tip_log_last_backup_v1";
     const FLOOR_SCHEMA_VERSION = 2;
     const FLOORS = ["1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG", "12. OG"];
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
-    const LINE_RADIUS_M = 100;
+    const LINE_RADIUS_M = 150;
     const BASE_IDLE_ZOOM = 18.4;
     const BASE_FAST_ZOOM = 17.8;
     const MIN_ZOOM = 17.5;
@@ -582,6 +584,37 @@
     chanceButtons.forEach(btn => btn.addEventListener("click", () => setChance(Number(btn.dataset.chance))));
 
     function uid() { return Math.random().toString(36).slice(2, 10); }
+
+    function formatTimestampParts(date = new Date()) {
+      const pad = n => String(n).padStart(2, "0");
+      const yyyy = date.getFullYear();
+      const mm = pad(date.getMonth() + 1);
+      const dd = pad(date.getDate());
+      const hh = pad(date.getHours());
+      const min = pad(date.getMinutes());
+      const ss = pad(date.getSeconds());
+      return {
+        fileStamp: `${yyyy}-${mm}-${dd}_${hh}-${min}-${ss}`,
+        displayText: `${dd}.${mm}.${yyyy} ${hh}:${min}:${ss}`
+      };
+    }
+
+    function updateBackupMetaDisplay() {
+      const el = document.getElementById("backupMeta");
+      if (!el) return;
+      try {
+        const raw = localStorage.getItem(LAST_BACKUP_KEY);
+        if (!raw) {
+          el.textContent = "Letzte Sicherung: noch keine";
+          return;
+        }
+        const info = JSON.parse(raw);
+        const mode = info.mode === "import" ? "geladen" : "gesichert";
+        el.textContent = `Letzte Sicherung: ${info.displayText || "–"} (${mode})`;
+      } catch (_) {
+        el.textContent = "Letzte Sicherung: –";
+      }
+    }
 
     function toChance(val) {
       if (typeof val === "number") return val >= 75 ? 100 : (val >= 25 ? 50 : 0);
@@ -703,6 +736,7 @@
       let mappedCount = 0, totalHouses = 0;
       streets.forEach(s => (s.houses || []).forEach(h => { totalHouses++; if (typeof h.lat === "number" && typeof h.lng === "number") mappedCount++; }));
       document.getElementById("summaryMeta").textContent = `${streets.length} Straßen · ${mappedCount}/${totalHouses} mit Karte · Lokal gespeichert`;
+      updateBackupMetaDisplay();
       if (!streets.length) { app.innerHTML = `<div class="empty">Noch keine Straßen eingetragen.</div>`; return; }
 
       app.innerHTML = streets.map(street => {
@@ -855,10 +889,20 @@
     window.deletePerson = (sId, hId, pId) => { if (confirm("Person löschen?")) { const s = state.streets.find(x => x.id === sId); const h = s.houses.find(x => x.id === hId); h.people = h.people.filter(p => p.id !== pId); saveData(); } };
 
     document.getElementById("exportBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const stamp = formatTimestampParts(new Date());
+      const payload = {
+        savedAt: new Date().toISOString(),
+        ...state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `schwedt-trinkgeld-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
+      a.href = url;
+      a.download = `schwedt-trinkgeld-sicherung-${stamp.fileStamp}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify({ mode: "export", displayText: stamp.displayText }));
+      updateBackupMetaDisplay();
     });
 
     const importFile = document.getElementById("importFile");
@@ -869,7 +913,11 @@
       try {
         const parsed = JSON.parse(await file.text());
         if (!Array.isArray(parsed.streets)) throw new Error("Ungültig");
-        state = normalizeState(parsed); saveData(); alert("Backup geladen (EG → 1. OG übernommen).");
+        state = normalizeState(parsed);
+        const stamp = formatTimestampParts(new Date());
+        localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify({ mode: "import", displayText: stamp.displayText }));
+        saveData();
+        alert("Backup geladen (EG → 1. OG übernommen).");
       } catch (_) { alert("Backup konnte nicht gelesen werden."); }
       importFile.value = "";
     });
