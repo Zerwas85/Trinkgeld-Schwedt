@@ -604,8 +604,7 @@
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
     const EDGE_RADIUS_M = 150;
-    const LINE_ENTER_M = 60;
-    const LINE_EXIT_M = 68;
+    const LINE_RADIUS_M = 60;
     const BASE_IDLE_ZOOM = 18.4;
     const BASE_FAST_ZOOM = 17.8;
     const MIN_ZOOM = 17.5;
@@ -654,7 +653,6 @@
       if (version >= FLOOR_SCHEMA_VERSION) {
         return Math.min(Math.max(Math.round(n), 0), FLOORS.length - 1);
       }
-      // Altes Schema enthielt EG (0), 1. OG (1), ... -> EG wird zu 1. OG (0), höhere Etagen bleiben sinngemäß erhalten
       if (n <= 0) return 0;
       return Math.min(Math.max(Math.round(n - 1), 0), FLOORS.length - 1);
     }
@@ -715,7 +713,6 @@
     let isPinMode = false;
     let pendingPinCoords = null;
     const styledLineWidths = new Set();
-    let lockedNearestHouseId = null;
 
     window.syncAdapter = window.syncAdapter || null;
 
@@ -1088,14 +1085,8 @@
       return copy;
     }
 
-    function chanceColorHex(chance) {
-      if (chance >= 100) return "#facc15";
-      if (chance >= 50) return "#4ade80";
-      return "#f87171";
-    }
-
     function ensureProximityLineLayer() {
-      if (!map) return;
+      if (!map || !map.isStyleLoaded()) return false;
       if (!map.getSource("near-links-src")) {
         map.addSource("near-links-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       }
@@ -1104,11 +1095,12 @@
           id: "near-links-line",
           type: "line",
           source: "near-links-src",
+          layout: { "line-cap": "round", "line-join": "round" },
           paint: {
             "line-color": ["get", "color"],
-            "line-width": 2.8,
+            "line-width": 3.5,
             "line-dasharray": [2.2, 1.8],
-            "line-opacity": 0.94
+            "line-opacity": 1
           }
         });
       }
@@ -1120,7 +1112,7 @@
           layout: {
             "symbol-placement": "line",
             "text-field": ["get", "label"],
-            "text-size": 11,
+            "text-size": 12,
             "text-rotation-alignment": "map",
             "text-pitch-alignment": "map",
             "text-keep-upright": true,
@@ -1128,54 +1120,37 @@
           },
           paint: {
             "text-color": ["get", "textColor"],
-            "text-halo-color": "#050811",
-            "text-halo-width": 2
+            "text-halo-color": "#000000",
+            "text-halo-width": 2.2
           }
         });
       }
+      return true;
     }
 
     function updateNearestLine(lat, lng, allWithDist) {
-      if (!map) return;
-      ensureProximityLineLayer();
-
-      const inRange = allWithDist.filter(item => item.dist <= LINE_EXIT_M).sort((a, b) => a.dist - b.dist);
+      if (!ensureProximityLineLayer()) return;
+      const inRange = allWithDist.filter(item => item.dist <= LINE_RADIUS_M).sort((a, b) => a.dist - b.dist);
       if (!inRange.length) {
-        lockedNearestHouseId = null;
         map.getSource("near-links-src").setData({ type: "FeatureCollection", features: [] });
         return;
       }
 
-      let chosen = inRange[0];
-      if (lockedNearestHouseId && lockedNearestHouseId !== chosen.house.id) {
-        const curLocked = inRange.find(x => x.house.id === lockedNearestHouseId);
-        if (curLocked && curLocked.dist <= chosen.dist + 6) {
-          chosen = curLocked;
-        } else {
-          lockedNearestHouseId = chosen.house.id;
-        }
-      } else {
-        lockedNearestHouseId = chosen.house.id;
-      }
-
-      if (chosen.dist > LINE_ENTER_M && chosen.house.id !== lockedNearestHouseId) {
-        map.getSource("near-links-src").setData({ type: "FeatureCollection", features: [] });
-        return;
-      }
-
+      const chosen = inRange[0];
       const people = chosen.house.people || [];
       const first = people[0] || null;
+      const isGold = houseTipLevel(chosen.house) === 100;
       const labelName = first ? first.name : `Nr. ${chosen.house.number}`;
-      const chance = first ? toChance(first.chance ?? (first.trend && first.trend.length ? first.trend[first.trend.length - 1] : 0)) : houseTipLevel(chosen.house);
+      const lineColor = isGold ? "#facc15" : "#ffffff";
 
       map.getSource("near-links-src").setData({
         type: "FeatureCollection",
         features: [{
           type: "Feature",
           properties: {
-            color: "#38bdf8",
-            label: `${chance === 100 ? "★ " : ""}${labelName}`,
-            textColor: chanceColorHex(chance)
+            color: lineColor,
+            label: `${isGold ? "★ " : ""}${labelName}`,
+            textColor: lineColor
           },
           geometry: {
             type: "LineString",
@@ -1193,6 +1168,7 @@
       for (const layer of layers) {
         try {
           const id = (layer.id || "").toLowerCase();
+          if (id === "near-links-line" || id === "near-links-label") continue;
           if (layer.type === "background") {
             map.setPaintProperty(layer.id, "background-color", "#050811");
           } else if (layer.type === "fill" && (id.includes("land") || id.includes("park") || id.includes("grass") || id.includes("urban"))) {
@@ -1281,6 +1257,7 @@
         applyDarkRoadStyle();
         syncMapMarkers();
         map.resize();
+        if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
       });
       map.on("click", e => {
         if (!isPinMode) return;
@@ -1406,7 +1383,7 @@
       document.getElementById("mapStatus").textContent = "Karte aktiv";
       document.getElementById("mapOverlay").classList.add("open");
       initMap(); syncMapMarkers();
-      setTimeout(() => { if (map) { map.resize(); applyDarkRoadStyle(); } }, 120);
+      setTimeout(() => { if (map) { map.resize(); applyDarkRoadStyle(); if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng); } }, 120);
       try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
       if (!("geolocation" in navigator)) { document.getElementById("mapStatus").textContent = "Kein GPS verfügbar"; return; }
       gpsWatchId = navigator.geolocation.watchPosition(pos => {
