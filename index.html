@@ -600,10 +600,10 @@
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
-    const BASE_IDLE_ZOOM = 15.8;
-    const BASE_FAST_ZOOM = 13.0;
-    const MIN_ZOOM = 11.5;
-    const MAX_ZOOM = 18.0;
+    const BASE_IDLE_ZOOM = 18.4;
+    const BASE_FAST_ZOOM = 14.5;
+    const MIN_ZOOM = 12.0;
+    const MAX_ZOOM = 20.5;
 
     const floorSelect = document.getElementById("personFloor");
     FLOORS.forEach((f, idx) => {
@@ -975,35 +975,27 @@
 
     function applyDarkRoadStyle() {
       if (!map) return;
-      const style = map.getStyle();
-      const layers = (style && style.layers) || [];
-      let styledCount = 0;
+      const layers = map.getStyle().layers || [];
 
       for (const layer of layers) {
         try {
           const id = (layer.id || "").toLowerCase();
           if (layer.type === "background") {
             map.setPaintProperty(layer.id, "background-color", "#050811");
-            styledCount++;
           } else if (layer.type === "fill" && (id.includes("land") || id.includes("park") || id.includes("grass") || id.includes("urban"))) {
             map.setPaintProperty(layer.id, "fill-color", "#0c111d");
-            styledCount++;
           } else if (layer.type === "fill" && id.includes("water")) {
             map.setPaintProperty(layer.id, "fill-color", "#08182b");
-            styledCount++;
           } else if (layer.type === "line") {
             if (id.includes("trunk") || id.includes("primary") || id.includes("motorway") || id.includes("highway")) {
               map.setPaintProperty(layer.id, "line-color", "#facc15");
               map.setPaintProperty(layer.id, "line-opacity", 0.95);
-              styledCount++;
             } else if (id.includes("path") || id.includes("track") || id.includes("foot") || id.includes("cycle") || id.includes("pedestrian") || id.includes("steps")) {
               map.setPaintProperty(layer.id, "line-color", "#ffffff");
               map.setPaintProperty(layer.id, "line-opacity", 0.85);
-              styledCount++;
             } else if (id.includes("road") || id.includes("street") || id.includes("secondary") || id.includes("tertiary") || id.includes("residential") || id.includes("service") || id.includes("minor") || id.includes("unclassified") || id.includes("living")) {
               map.setPaintProperty(layer.id, "line-color", "#ef4444");
               map.setPaintProperty(layer.id, "line-opacity", 0.92);
-              styledCount++;
             }
           } else if (layer.type === "symbol") {
             if (id.includes("house") || id.includes("addr")) {
@@ -1019,8 +1011,6 @@
           }
         } catch (_) {}
       }
-
-      document.getElementById("mapStatus").textContent = `Karte aktiv (${styledCount}/${layers.length} Layer)`;
     }
 
     function initMap() {
@@ -1037,8 +1027,6 @@
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: SCHWEDT_CENTER,
         zoom: computeTargetZoom(0),
-        minZoom: MIN_ZOOM,
-        maxZoom: MAX_ZOOM,
         pitch: 45,
         bearing: 0,
         antialias: true,
@@ -1049,10 +1037,6 @@
         doubleClickZoom: false,
         touchZoomRotate: false,
         keyboard: false
-      });
-      map.on("error", e => {
-        const msg = (e && e.error && e.error.message) || "Karten-/Tile-Fehler";
-        document.getElementById("mapStatus").textContent = msg;
       });
       map.on("load", () => {
         applyDarkRoadStyle();
@@ -1208,6 +1192,7 @@
 
         const kmhSmooth = updateSpeedHud(mps * 3.6);
         const targetZoom = computeTargetZoom(kmhSmooth);
+        document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
         if (map) {
           if (!dotMarker) {
             const el = document.createElement("div"); el.className = "dot-marker";
@@ -1244,8 +1229,8 @@
       if (map) map.easeTo({ zoom: computeTargetZoom(smoothSpeed), duration: 250 });
     }
 
-    document.getElementById("zoomInBtn").addEventListener("click", () => stepZoom(0.6));
-    document.getElementById("zoomOutBtn").addEventListener("click", () => stepZoom(-0.6));
+    document.getElementById("zoomInBtn").addEventListener("click", () => stepZoom(0.7));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => stepZoom(-0.7));
     document.getElementById("openMapBtn").addEventListener("click", startMap);
     document.getElementById("closeMapBtn").addEventListener("click", stopMap);
     document.getElementById("centerCarBtn").addEventListener("click", () => {
@@ -1257,3 +1242,4 @@
   </script>
 </body>
 </html>
+
