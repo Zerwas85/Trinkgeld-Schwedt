@@ -640,9 +640,10 @@
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
     const BASE_IDLE_ZOOM = 18.4;
-    const BASE_FAST_ZOOM = 17.2;
-    const MIN_ZOOM = 16.8;
+    const BASE_FAST_ZOOM = 17.8;
+    const MIN_ZOOM = 17.5;
     const MAX_ZOOM = 20.5;
+    const ROAD_WIDTH_FACTOR = 1.1;
 
     const floorSelect = document.getElementById("personFloor");
     const pinFloorSelect = document.getElementById("pinFloorSelect");
@@ -719,6 +720,7 @@
     let isMapOpen = false;
     let isPinMode = false;
     let pendingPinCoords = null;
+    const styledLineWidths = new Set();
 
     window.syncAdapter = window.syncAdapter || null;
 
@@ -1077,9 +1079,20 @@
       return Math.min(Math.max(autoZoom + zoomOffset, MIN_ZOOM), MAX_ZOOM);
     }
 
+    function scaleLineWidthExpr(expr) {
+      if (typeof expr === "number") return expr * ROAD_WIDTH_FACTOR;
+      if (!Array.isArray(expr) || expr[0] !== "interpolate") return expr;
+      const copy = expr.slice();
+      for (let i = 3; i < copy.length - 1; i += 2) {
+        if (typeof copy[i + 1] === "number") copy[i + 1] = copy[i + 1] * ROAD_WIDTH_FACTOR;
+      }
+      return copy;
+    }
+
     function applyDarkRoadStyle() {
       if (!map) return;
-      const layers = map.getStyle().layers || [];
+      const style = map.getStyle();
+      const layers = (style && style.layers) || [];
 
       for (const layer of layers) {
         try {
@@ -1101,6 +1114,13 @@
               map.setPaintProperty(layer.id, "line-color", "#ef4444");
               map.setPaintProperty(layer.id, "line-opacity", 0.92);
             }
+            if (!styledLineWidths.has(layer.id)) {
+              const curW = map.getPaintProperty(layer.id, "line-width");
+              if (curW !== undefined) {
+                map.setPaintProperty(layer.id, "line-width", scaleLineWidthExpr(curW));
+                styledLineWidths.add(layer.id);
+              }
+            }
           } else if (layer.type === "symbol") {
             if (id.includes("house") || id.includes("addr")) {
               map.setLayoutProperty(layer.id, "visibility", "visible");
@@ -1115,6 +1135,24 @@
           }
         } catch (_) {}
       }
+
+      try {
+        if (!map.getLayer("schwedt-buildings-fill") && map.getSource("openmaptiles")) {
+          const anchor = (layers.find(l => l.type === "line") || {}).id;
+          map.addLayer({
+            id: "schwedt-buildings-fill",
+            source: "openmaptiles",
+            "source-layer": "building",
+            type: "fill",
+            minzoom: 14,
+            paint: {
+              "fill-color": "#1e293b",
+              "fill-opacity": 0.72,
+              "fill-outline-color": "#475569"
+            }
+          }, anchor);
+        }
+      } catch (_) {}
     }
 
     function initMap() {
@@ -1182,6 +1220,18 @@
       }
     }
 
+    function isHouseVisibleOnMap(house) {
+      if (!map || typeof house.lat !== "number" || typeof house.lng !== "number") return false;
+      try {
+        const pt = map.project([house.lng, house.lat]);
+        const c = map.getCanvas();
+        const pad = 24;
+        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 240);
+      } catch (_) {
+        return false;
+      }
+    }
+
     function renderEdgeChips(hits, lat, lng) {
       const leftEl = document.getElementById("edgeLeft");
       const rightEl = document.getElementById("edgeRight");
@@ -1190,6 +1240,7 @@
       const refBearing = hasBearing ? smoothBearing : (map ? map.getBearing() : 0);
 
       for (const item of hits) {
+        if (isHouseVisibleOnMap(item.house)) continue;
         const b = bearingDegrees(lat, lng, item.house.lat, item.house.lng);
         const rel = shortestAngleDiff(refBearing, b);
         const first = (item.house.people || [])[0] || null;
