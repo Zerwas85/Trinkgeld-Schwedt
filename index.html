@@ -222,6 +222,13 @@
       border: 1px solid #475569;
     }
     .pin-house-btn:hover { border-color: #38bdf8; }
+    .pin-create-box {
+      border: 1px solid #0284c7;
+      background: rgba(2, 132, 199, 0.12);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
     .chance-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
     .chance-btn { padding: 8px 6px; text-align: center; }
     .chance-btn.active-0 { background: #991b1b; border-color: #f87171; }
@@ -239,6 +246,7 @@
       touch-action: none;
     }
     #mapOverlay.open { display: flex; }
+    #mapOverlay.pin-mode { touch-action: pan-x pan-y; }
     .map-topbar {
       display: flex;
       align-items: center;
@@ -252,7 +260,7 @@
     .map-status { font-size: 0.76rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .map-controls { display: flex; gap: 5px; flex-shrink: 0; }
     #mapCanvas { position: relative; flex: 1 1 auto; width: 100%; height: 100%; touch-action: none; }
-    #mapOverlay.pin-mode #mapCanvas { cursor: crosshair; }
+    #mapOverlay.pin-mode #mapCanvas { cursor: crosshair; touch-action: pan-x pan-y; }
 
     .pin-banner {
       display: none;
@@ -504,7 +512,7 @@
       </div>
     </div>
     <div class="pin-banner" id="pinBanner">
-      <span>Auf Karte tippen, um Pin zu setzen</span>
+      <span>Karte verschieben &amp; tippen für Pin</span>
       <button id="pinHereGpsBtn" type="button" class="mini primary">Hier (GPS)</button>
     </div>
     <div class="speed-hud" id="speedHud">0<span>km/h</span></div>
@@ -525,8 +533,39 @@
   </section>
 
   <dialog id="pinAssignDialog">
-    <h3 style="margin-top:0;">Pin mit Adresse verknüpfen</h3>
+    <h3 style="margin-top:0;">Pin verwenden</h3>
     <div class="meta" id="pinCoordsText" style="margin-bottom:10px;"></div>
+
+    <div class="pin-create-box">
+      <div style="font-weight:800;margin-bottom:6px;">Neue Adresse / Person an diesem Pin</div>
+      <div class="field">
+        <label>Straße (vorhanden oder neu)</label>
+        <input id="pinStreetInput" list="pinStreetSuggestions" type="text" placeholder="z. B. Fritz-Krumach-Straße" />
+        <datalist id="pinStreetSuggestions"></datalist>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <div class="field" style="flex:1;margin:0;">
+          <label>Hausnummer</label>
+          <input id="pinHouseInput" type="text" placeholder="z. B. 2D" />
+        </div>
+        <div class="field" style="flex:1.4;margin:0;">
+          <label>Person (optional)</label>
+          <input id="pinPersonInput" type="text" placeholder="Name / Kürzel" />
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <select id="pinFloorSelect" style="flex:1;"></select>
+        <select id="pinChanceSelect" style="flex:1;">
+          <option value="0">0 %</option>
+          <option value="50">50 %</option>
+          <option value="100">100 %</option>
+        </select>
+        <label class="row" style="font-size:0.82rem;"><input type="checkbox" id="pinElevatorCheck" /> Lift</label>
+      </div>
+      <button type="button" id="createPinEntryBtn" class="primary" style="width:100%;">Pin speichern &amp; eintragen</button>
+    </div>
+
+    <div class="meta" style="margin-bottom:6px;">Oder mit vorhandener Hausnummer verknüpfen:</div>
     <div id="pinAccordionList"></div>
     <div class="actions" style="margin-top:10px;">
       <button type="button" id="closePinAssignDialog" class="ghost">Abbrechen</button>
@@ -601,17 +640,18 @@
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
     const BASE_IDLE_ZOOM = 18.4;
-    // 75 % des bisherigen Herauszoom-Wegs (18.4 -> 14.5 waren 3.9 Stufen; 0.75 * 3.9 = 2.925 -> 15.475)
-    const BASE_FAST_ZOOM = 15.5;
-    const MIN_ZOOM = 15.5;
+    const BASE_FAST_ZOOM = 17.2;
+    const MIN_ZOOM = 16.8;
     const MAX_ZOOM = 20.5;
 
     const floorSelect = document.getElementById("personFloor");
+    const pinFloorSelect = document.getElementById("pinFloorSelect");
     FLOORS.forEach((f, idx) => {
       const opt = document.createElement("option");
       opt.value = String(idx);
       opt.textContent = f;
       floorSelect.appendChild(opt);
+      pinFloorSelect.appendChild(opt.cloneNode(true));
     });
 
     let selectedChance = 0;
@@ -680,7 +720,6 @@
     let isPinMode = false;
     let pendingPinCoords = null;
 
-    // Optionaler Hook für spätere Cloud-/Firebase-Synchronisation
     window.syncAdapter = window.syncAdapter || null;
 
     function saveData() {
@@ -890,11 +929,28 @@
       importFile.value = "";
     });
 
+    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
+    let lastPos = null, zoomOffset = 0, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
+
+    function setMapPanEnabled(enabled) {
+      if (!map) return;
+      if (enabled) {
+        map.dragPan.enable();
+        map.scrollZoom.enable();
+        map.touchZoomRotate.enable();
+      } else {
+        map.dragPan.disable();
+        map.scrollZoom.disable();
+        map.touchZoomRotate.disable();
+      }
+    }
+
     const pinAssignDialog = document.getElementById("pinAssignDialog");
     function setPinMode(on) {
       isPinMode = Boolean(on);
       document.getElementById("mapOverlay").classList.toggle("pin-mode", isPinMode);
       document.getElementById("pinModeBtn").textContent = isPinMode ? "Abbrechen" : "Pin setzen";
+      setMapPanEnabled(isPinMode);
     }
     document.getElementById("pinModeBtn").addEventListener("click", () => setPinMode(!isPinMode));
     document.getElementById("pinHereGpsBtn").addEventListener("click", () => {
@@ -906,13 +962,57 @@
       pinAssignDialog.close();
     });
 
+    document.getElementById("createPinEntryBtn").addEventListener("click", () => {
+      if (!pendingPinCoords) return;
+      const streetName = document.getElementById("pinStreetInput").value.trim();
+      const houseNum = document.getElementById("pinHouseInput").value.trim();
+      const personName = document.getElementById("pinPersonInput").value.trim();
+      const floorIndex = Math.min(Math.max(Number(document.getElementById("pinFloorSelect").value || 0), 0), FLOORS.length - 1);
+      const chance = toChance(Number(document.getElementById("pinChanceSelect").value || 0));
+      const elevator = document.getElementById("pinElevatorCheck").checked;
+      if (!streetName || !houseNum) return alert("Bitte Straße und Hausnummer angeben.");
+
+      let street = state.streets.find(s => s.name.toLowerCase() === streetName.toLowerCase());
+      if (!street) {
+        street = { id: uid(), name: streetName, houses: [] };
+        state.streets.push(street);
+      }
+      let house = street.houses.find(h => h.number.toLowerCase() === houseNum.toLowerCase());
+      if (!house) {
+        house = { id: uid(), number: houseNum, note: "", lat: pendingPinCoords.lat, lng: pendingPinCoords.lng, approx: false, people: [] };
+        street.houses.push(house);
+      } else {
+        house.lat = pendingPinCoords.lat;
+        house.lng = pendingPinCoords.lng;
+        house.approx = false;
+      }
+      if (personName) {
+        house.people.push({ id: uid(), name: personName, floorIndex, elevator, chance, trend: [chance] });
+      }
+      pendingPinCoords = null;
+      pinAssignDialog.close();
+      setPinMode(false);
+      saveData();
+      if (lastPos) updateRadar(lastPos.lat, lastPos.lng);
+    });
+
     function openPinAssignDialog(lat, lng) {
       pendingPinCoords = { lat, lng };
       document.getElementById("pinCoordsText").textContent = `Koordinaten: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      document.getElementById("pinStreetInput").value = "";
+      document.getElementById("pinHouseInput").value = "";
+      document.getElementById("pinPersonInput").value = "";
+      document.getElementById("pinFloorSelect").value = "0";
+      document.getElementById("pinChanceSelect").value = "0";
+      document.getElementById("pinElevatorCheck").checked = false;
+
+      const dl = document.getElementById("pinStreetSuggestions");
+      dl.innerHTML = (state.streets || []).map(s => `<option value="${escapeHtml(s.name)}"></option>`).join("");
+
       const listEl = document.getElementById("pinAccordionList");
       const streets = state.streets || [];
       if (!streets.length) {
-        listEl.innerHTML = `<div class="meta">Noch keine Straßen im Logbuch vorhanden.</div>`;
+        listEl.innerHTML = `<div class="meta">Noch keine vorhandenen Straßen im Logbuch.</div>`;
       } else {
         listEl.innerHTML = streets.map(s => {
           const houses = s.houses || [];
@@ -950,9 +1050,6 @@
       saveData();
       if (lastPos) updateRadar(lastPos.lat, lastPos.lng);
     };
-
-    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
-    let lastPos = null, zoomOffset = 0, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
 
     function distanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000, toRad = d => d * Math.PI / 180;
