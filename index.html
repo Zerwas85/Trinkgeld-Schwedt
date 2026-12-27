@@ -331,7 +331,7 @@
     .edge-rail {
       position: fixed;
       top: 112px;
-      bottom: 38vh;
+      bottom: 24px;
       z-index: 7;
       display: flex;
       flex-direction: column;
@@ -376,64 +376,6 @@
       font-weight: 700;
       color: #ffffff;
       white-space: nowrap;
-    }
-
-    .radar-panel {
-      position: fixed;
-      left: 10px;
-      right: 10px;
-      bottom: 10px;
-      z-index: 6;
-      background: #000000;
-      border: 1.5px solid #475569;
-      border-radius: 12px;
-      padding: 8px 10px;
-      max-height: 36vh;
-      overflow-y: auto;
-      touch-action: pan-y;
-    }
-    .radar-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #e2e8f0; margin-bottom: 4px; display: flex; justify-content: space-between; }
-    .radar-item {
-      border-radius: 8px;
-      padding: 7px 9px;
-      margin-top: 6px;
-      border: 1.5px solid #64748b;
-      background: #000000;
-    }
-    .radar-item-head {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 0.86rem;
-      color: #ffffff;
-    }
-    .radar-person-line {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 4px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: #000000;
-      border: 1px solid #334155;
-    }
-    .radar-person-name {
-      font-weight: 800;
-      font-size: 0.9rem;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .radar-person-name.gold { color: #facc15; }
-    .radar-person-floor {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-      flex-shrink: 0;
     }
 
     .house-pin {
@@ -504,7 +446,7 @@
 
   <section id="mapOverlay" aria-label="Karte Schwedt/Oder">
     <div class="map-topbar">
-      <div class="map-status" id="mapStatus">GPS wird gestartet …</div>
+      <div class="map-status" id="mapStatus">Karte aktiv</div>
       <div class="map-controls">
         <button id="pinModeBtn" type="button" class="warn mini">Pin setzen</button>
         <button id="centerCarBtn" type="button" class="ghost mini">Standort</button>
@@ -523,13 +465,6 @@
     <div class="edge-rail left" id="edgeLeft"></div>
     <div class="edge-rail right" id="edgeRight"></div>
     <div id="mapCanvas"></div>
-    <aside class="radar-panel" id="radarPanel">
-      <div class="radar-title">
-        <span>In der Nähe (≤ 300 m)</span>
-        <span id="radarCount">0 Treffer</span>
-      </div>
-      <div id="radarList" class="meta">Noch keine GPS-Position oder keine Adresse im Umkreis.</div>
-    </aside>
   </section>
 
   <dialog id="pinAssignDialog">
@@ -995,7 +930,7 @@
       pinAssignDialog.close();
       setPinMode(false);
       saveData();
-      if (lastPos) updateRadar(lastPos.lat, lastPos.lng);
+      if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
     });
 
     function openPinAssignDialog(lat, lng) {
@@ -1050,7 +985,7 @@
       pinAssignDialog.close();
       setPinMode(false);
       saveData();
-      if (lastPos) updateRadar(lastPos.lat, lastPos.lng);
+      if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
     };
 
     function distanceMeters(lat1, lon1, lat2, lon2) {
@@ -1226,7 +1161,7 @@
         const pt = map.project([house.lng, house.lat]);
         const c = map.getCanvas();
         const pad = 24;
-        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 240);
+        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 24);
       } catch (_) {
         return false;
       }
@@ -1253,48 +1188,25 @@
           ${floorText ? `<div class="edge-chip-floor">${escapeHtml(floorText)}</div>` : ""}
         </div>`;
 
-        if (rel < 0 && leftChips.length < 4) leftChips.push(html);
-        else if (rel >= 0 && rightChips.length < 4) rightChips.push(html);
+        if (rel < 0 && leftChips.length < 6) leftChips.push(html);
+        else if (rel >= 0 && rightChips.length < 6) rightChips.push(html);
       }
 
       leftEl.innerHTML = leftChips.join("");
       rightEl.innerHTML = rightChips.join("");
     }
 
-    function updateRadar(lat, lng) {
+    function updateEdgeOverlays(lat, lng) {
       const hits = [];
-      let unmapped = 0;
       for (const street of state.streets || []) {
         for (const house of street.houses || []) {
-          if (typeof house.lat !== "number" || typeof house.lng !== "number") { unmapped++; continue; }
+          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
           const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
           if (dist <= RADAR_RADIUS_M) hits.push({ street, house, dist });
         }
       }
       hits.sort((a, b) => a.dist - b.dist);
-      document.getElementById("radarCount").textContent = `${hits.length} Treffer`;
       renderEdgeChips(hits, lat, lng);
-
-      const listEl = document.getElementById("radarList");
-      if (!hits.length) {
-        const hint = unmapped ? ` · ${unmapped} ohne Pin (oben „Pin setzen“)` : "";
-        listEl.innerHTML = `<div class="meta">Keine Adressen im Umkreis von ${RADAR_RADIUS_M} m${hint}.</div>`;
-        return;
-      }
-      listEl.innerHTML = hits.map(({ street, house, dist }) => `
-        <div class="radar-item">
-          <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}${house.approx ? " ~" : ""}</span><span>${dist} m</span></div>
-          ${house.note ? `<div class="meta" style="margin-top:3px;color:#ffffff;">${escapeHtml(house.note)}</div>` : ""}
-          ${(house.people || []).map(p => {
-            const chance = toChance(p.chance ?? (p.trend && p.trend.length ? p.trend[p.trend.length - 1] : 0));
-            const isGold = chance === 100;
-            return `<div class="radar-person-line">
-              <span class="radar-person-name${isGold ? " gold" : ""}">${isGold ? "★ " : ""}${escapeHtml(p.name)}</span>
-              <span class="radar-person-floor">${escapeHtml(personFloorText(p))}</span>
-            </div>`;
-          }).join("")}
-        </div>
-      `).join("");
     }
 
     function updateSpeedHud(rawKmh) {
@@ -1328,6 +1240,7 @@
     async function startMap() {
       isMapOpen = true;
       setPinMode(false);
+      document.getElementById("mapStatus").textContent = "Karte aktiv";
       document.getElementById("mapOverlay").classList.add("open");
       initMap(); syncMapMarkers();
       setTimeout(() => { if (map) { map.resize(); applyDarkRoadStyle(); } }, 120);
@@ -1347,7 +1260,7 @@
 
         const kmhSmooth = updateSpeedHud(mps * 3.6);
         const targetZoom = computeTargetZoom(kmhSmooth);
-        document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        document.getElementById("mapStatus").textContent = "Karte aktiv";
         if (map) {
           if (!dotMarker) {
             const el = document.createElement("div"); el.className = "dot-marker";
@@ -1366,7 +1279,7 @@
             });
           }
         }
-        updateRadar(lat, lng);
+        updateEdgeOverlays(lat, lng);
       }, err => { document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
     }
 
