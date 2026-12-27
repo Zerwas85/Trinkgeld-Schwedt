@@ -56,7 +56,7 @@
       margin-bottom: 10px;
     }
     h1 { font-size: 1.05rem; margin: 0; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     button, select, input, textarea {
       font: inherit;
       border-radius: 8px;
@@ -419,22 +419,6 @@
       box-shadow: 0 0 0 7px rgba(56, 189, 248, 0.35), 0 3px 10px rgba(0, 0, 0, 0.85);
       pointer-events: none;
     }
-
-    .nearest-tag {
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(2, 6, 23, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      font-size: 0.68rem;
-      font-weight: 800;
-      line-height: 1.1;
-      white-space: nowrap;
-      pointer-events: none;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
-    }
-    .nearest-tag.c-0 { color: var(--tip-red); border-color: rgba(248, 113, 113, 0.75); }
-    .nearest-tag.c-50 { color: var(--tip-green); border-color: rgba(74, 222, 128, 0.75); }
-    .nearest-tag.c-100 { color: var(--tip-gold); border-color: rgba(250, 204, 21, 0.9); }
   </style>
 </head>
 <body>
@@ -444,15 +428,15 @@
       <h1>Schwedt Trinkgeld-Logbuch</h1>
       <div class="meta" id="summaryMeta">Lokal gespeichert · Chronologisch</div>
     </div>
-    <div class="toolbar">
+    <nav class="toolbar" aria-label="Hauptnavigation">
       <button id="openMapBtn" type="button" class="primary mini">Karte</button>
-      <button id="cameraOcrBtn" type="button" class="ghost mini">📷 Foto</button>
+      <button id="cameraOcrBtn" type="button" class="ghost mini" aria-label="Kamera OCR" title="Foto aufnehmen &amp; auslesen">📷</button>
       <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
       <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
       <button id="exportBtn" type="button" class="mini">Backup</button>
       <button id="importBtn" type="button" class="ghost mini">Laden</button>
       <input id="importFile" type="file" accept=".json,application/json" hidden />
-    </div>
+    </nav>
   </header>
 
   <form class="add-street" id="addStreetForm">
@@ -741,11 +725,10 @@
           const noteHtml = house.note ? `<details class="note-acc"><summary>Zusatz-Hinweis</summary><div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(house.note)}</div></details>` : "";
           return `<div class="house-card"><div class="house-head"><div class="row"><strong>Nr. ${escapeHtml(house.number)}</strong>${geoBadge}</div><div class="actions" style="margin:0;"><button type="button" class="mini" onclick="geocodeHouseById('${street.id}','${house.id}')">Suchen</button><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button><button type="button" class="ghost mini" onclick="openHouseModal('${street.id}','${house.id}')">Hinweis</button><button type="button" class="danger mini" onclick="deleteHouse('${street.id}','${house.id}')">Nr. weg</button></div></div>${noteHtml}${peopleHtml || `<div class="meta" style="margin-top:4px;">Keine Personen.</div>`}</div>`;
         }).join("");
-        return `<details class="street" open><summary><span>${escapeHtml(street.name)}</span><span class="meta">${(street.houses || []).length} Nr.</span></summary><div class="street-body"><div class="actions"><button type="button" class="primary mini" onclick="openHouseModal('${street.id}')">+ Hausnummer</button><button type="button" class="danger mini" onclick="deleteStreet('${street.id}')">Straße löschen</button></div>${housesHtml || `<div class="meta" style="margin-top:6px;">Keine Hausnummern.</div>`}</div></details>`;
+        return `<details class="street"><summary><span>${escapeHtml(street.name)}</span><span class="meta">${(street.houses || []).length} Nr.</span></summary><div class="street-body"><div class="actions"><button type="button" class="primary mini" onclick="openHouseModal('${street.id}')">+ Hausnummer</button><button type="button" class="danger mini" onclick="deleteStreet('${street.id}')">Straße löschen</button></div>${housesHtml || `<div class="meta" style="margin-top:6px;">Keine Hausnummern.</div>`}</div></details>`;
       }).join("");
     }
 
-    // Kamera / OCR-Setup (lokal im Browser)
     const cameraInput = document.getElementById("cameraInput");
     const cameraOcrBtn = document.getElementById("cameraOcrBtn");
     cameraOcrBtn.addEventListener("click", () => cameraInput.click());
@@ -756,7 +739,7 @@
       if (typeof Tesseract === "undefined") return alert("OCR-Modul konnte nicht geladen werden.");
       const prevLabel = cameraOcrBtn.textContent;
       cameraOcrBtn.disabled = true;
-      cameraOcrBtn.textContent = "📷 Lesend…";
+      cameraOcrBtn.textContent = "⏳";
       try {
         const res = await Tesseract.recognize(file, "deu");
         const lines = String((res && res.data && res.data.text) || "")
@@ -945,7 +928,7 @@
       importFile.value = "";
     });
 
-    let map = null, dotMarker = null, nearestTagMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
+    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
     let lastPos = null, zoomOffset = 0, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
 
     function setMapPanEnabled(enabled) {
@@ -1121,6 +1104,34 @@
           }
         });
       }
+      if (!map.getLayer("near-links-label")) {
+        map.addLayer({
+          id: "near-links-label",
+          type: "symbol",
+          source: "near-links-src",
+          filter: ["==", ["get", "isNearest"], true],
+          layout: {
+            "symbol-placement": "line",
+            "text-field": ["get", "label"],
+            "text-size": 11,
+            "text-rotation-alignment": "map",
+            "text-pitch-alignment": "map",
+            "text-keep-upright": true,
+            "text-max-angle": 35
+          },
+          paint: {
+            "text-color": ["get", "textColor"],
+            "text-halo-color": "#050811",
+            "text-halo-width": 2
+          }
+        });
+      }
+    }
+
+    function chanceColorHex(chance) {
+      if (chance >= 100) return "#facc15";
+      if (chance >= 50) return "#4ade80";
+      return "#f87171";
     }
 
     function updateProximityLines(lat, lng, allWithDist) {
@@ -1139,19 +1150,9 @@
       }
       nearItems.sort((a, b) => a.dist - b.dist);
 
-      const features = nearItems.map((item, idx) => ({
-        type: "Feature",
-        properties: { color: PROX_PALETTE[idx % PROX_PALETTE.length] },
-        geometry: {
-          type: "LineString",
-          coordinates: [[lng, lat], [item.house.lng, item.house.lat]]
-        }
-      }));
-      map.getSource("near-links-src").setData({ type: "FeatureCollection", features });
-
       if (!nearItems.length) {
         lockedNearestHouseId = null;
-        if (nearestTagMarker) { nearestTagMarker.remove(); nearestTagMarker = null; }
+        map.getSource("near-links-src").setData({ type: "FeatureCollection", features: [] });
         return;
       }
 
@@ -1168,24 +1169,27 @@
         lockedNearestHouseId = top.house.id;
       }
 
-      const people = chosen.house.people || [];
-      const first = people[0] || null;
-      const labelName = first ? first.name : `Nr. ${chosen.house.number}`;
-      const chance = first ? toChance(first.chance ?? (first.trend && first.trend.length ? first.trend[first.trend.length - 1] : 0)) : houseTipLevel(chosen.house);
-
-      const t = Math.min(0.28, Math.max(0.14, 14 / Math.max(chosen.dist, 12)));
-      const tagLng = lng + (chosen.house.lng - lng) * t;
-      const tagLat = lat + (chosen.house.lat - lat) * t;
-
-      if (!nearestTagMarker) {
-        const el = document.createElement("div");
-        nearestTagMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([tagLng, tagLat]).addTo(map);
-      } else {
-        nearestTagMarker.setLngLat([tagLng, tagLat]);
-      }
-      const el = nearestTagMarker.getElement();
-      el.className = `nearest-tag c-${chance}`;
-      el.textContent = `${chance === 100 ? "★ " : ""}${labelName}`;
+      const features = nearItems.map((item, idx) => {
+        const people = item.house.people || [];
+        const first = people[0] || null;
+        const labelName = first ? first.name : `Nr. ${item.house.number}`;
+        const chance = first ? toChance(first.chance ?? (first.trend && first.trend.length ? first.trend[first.trend.length - 1] : 0)) : houseTipLevel(item.house);
+        const isNearest = item.house.id === chosen.house.id;
+        return {
+          type: "Feature",
+          properties: {
+            color: PROX_PALETTE[idx % PROX_PALETTE.length],
+            isNearest,
+            label: isNearest ? `${chance === 100 ? "★ " : ""}${labelName}` : "",
+            textColor: chanceColorHex(chance)
+          },
+          geometry: {
+            type: "LineString",
+            coordinates: [[lng, lat], [item.house.lng, item.house.lat]]
+          }
+        };
+      });
+      map.getSource("near-links-src").setData({ type: "FeatureCollection", features });
     }
 
     function applyDarkRoadStyle() {
