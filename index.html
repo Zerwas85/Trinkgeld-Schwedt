@@ -115,6 +115,7 @@
       color: #cbd5e1;
     }
     .geo-badge.ok { border-color: #22c55e; color: #86efac; }
+    .geo-badge.approx { border-color: #38bdf8; color: #7dd3fc; }
     .geo-badge.warn { border-color: #eab308; color: #fde047; }
     .actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     details.note-acc {
@@ -236,7 +237,6 @@
     .map-controls { display: flex; gap: 6px; flex-shrink: 0; }
     #mapCanvas { position: relative; flex: 1 1 auto; width: 100%; height: 100%; touch-action: none; }
 
-    /* Nur + und - Zoomtasten rechts */
     .zoom-controls {
       position: fixed;
       right: 12px;
@@ -261,7 +261,6 @@
       padding: 0;
     }
 
-    /* Geschwindigkeit oben mittig, ab 50 km/h stufenweise rot */
     .speed-hud {
       position: fixed;
       top: 54px;
@@ -270,16 +269,16 @@
       z-index: 7;
       padding: 6px 15px;
       border-radius: 999px;
-      border: 2px solid #94a3b8;
+      border: 2px solid #4ade80;
       background: rgba(5, 8, 17, 0.94);
-      color: #f8fafc;
+      color: #4ade80;
       font-weight: 900;
       font-size: 1.35rem;
       line-height: 1;
       letter-spacing: 0.02em;
       box-shadow: 0 4px 16px rgba(0,0,0,0.75);
       white-space: nowrap;
-      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
     }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
 
@@ -326,7 +325,6 @@
     .house-pin.tip-50 { background: #15803d; border-color: #4ade80; }
     .house-pin.tip-0 { background: #991b1b; border-color: #f87171; }
 
-    /* Ruhiger Standort-Punkt */
     .dot-marker {
       width: 22px;
       height: 22px;
@@ -501,6 +499,7 @@
             note: String(h.note || ""),
             lat: typeof h.lat === "number" ? h.lat : null,
             lng: typeof h.lng === "number" ? h.lng : null,
+            approx: Boolean(h.approx),
             people: (Array.isArray(h.people) ? h.people : []).map(p => {
               const rawTrend = Array.isArray(p.trend) ? p.trend : (Array.isArray(p.history) ? p.history : []);
               const trend = rawTrend.map(toChance).slice(-5);
@@ -567,7 +566,9 @@
       app.innerHTML = streets.map(street => {
         const housesHtml = (street.houses || []).map(house => {
           const hasGeo = typeof house.lat === "number" && typeof house.lng === "number";
-          const geoBadge = hasGeo ? `<span class="geo-badge ok">Karte OK</span>` : `<span class="geo-badge warn">ohne Karte</span>`;
+          const geoBadge = !hasGeo
+            ? `<span class="geo-badge warn">ohne Karte</span>`
+            : (house.approx ? `<span class="geo-badge approx">Straße ca.</span>` : `<span class="geo-badge ok">Karte OK</span>`);
           const peopleHtml = (house.people || []).map(person => {
             const trend = (person.trend || []).slice(-5);
             const chance = toChance(person.chance ?? (trend.length ? trend[trend.length - 1] : 0));
@@ -583,13 +584,21 @@
       }).join("");
     }
 
-    async function fetchSchwedtCoords(streetName, houseNumber) {
-      const q = encodeURIComponent(`${streetName} ${houseNumber}, 16303 Schwedt/Oder, Deutschland`);
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, { headers: { Accept: "application/json" } });
+    async function queryNominatim(queryText) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(queryText)}`;
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
       if (!res.ok) throw new Error("Netzwerkfehler");
       const data = await res.json();
       if (!Array.isArray(data) || !data.length) return null;
       return { lat: Number(data[0].lat), lng: Number(data[0].lon) };
+    }
+
+    async function fetchSchwedtCoords(streetName, houseNumber) {
+      const exact = await queryNominatim(`${streetName} ${houseNumber}, 16303 Schwedt/Oder, Deutschland`);
+      if (exact) return { ...exact, approx: false };
+      const streetOnly = await queryNominatim(`${streetName}, 16303 Schwedt/Oder, Deutschland`);
+      if (streetOnly) return { ...streetOnly, approx: true };
+      return null;
     }
 
     window.geocodeHouseById = async (streetId, houseId) => {
@@ -598,8 +607,8 @@
       if (!street || !house) return;
       try {
         const coords = await fetchSchwedtCoords(street.name, house.number);
-        if (!coords) return alert(`Für ${street.name} ${house.number} keine Adresse gefunden.`);
-        house.lat = coords.lat; house.lng = coords.lng; saveData();
+        if (!coords) return alert(`Für ${street.name} nichts gefunden.`);
+        house.lat = coords.lat; house.lng = coords.lng; house.approx = coords.approx; saveData();
       } catch (_) { alert("Suche fehlgeschlagen."); }
     };
 
@@ -609,7 +618,11 @@
       if (!pending.length) return alert("Alle Einträge sind bereits auf der Karte.");
       let ok = 0;
       for (const item of pending) {
-        try { const coords = await fetchSchwedtCoords(item.s.name, item.h.number); if (coords) { item.h.lat = coords.lat; item.h.lng = coords.lng; ok++; } await new Promise(r => setTimeout(r, 1100)); } catch (_) {}
+        try {
+          const coords = await fetchSchwedtCoords(item.s.name, item.h.number);
+          if (coords) { item.h.lat = coords.lat; item.h.lng = coords.lng; item.h.approx = coords.approx; ok++; }
+          await new Promise(r => setTimeout(r, 1100));
+        } catch (_) {}
       }
       saveData();
       alert(`${ok} von ${pending.length} Ergebnissen gefunden.`);
@@ -648,11 +661,13 @@
         targetHouse = street.houses.find(x => x.id === houseId);
         const changed = targetHouse.number !== number;
         targetHouse.number = number; targetHouse.note = note;
-        if (changed || typeof targetHouse.lat !== "number") { try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; } } catch (_) {} }
+        if (changed || typeof targetHouse.lat !== "number") {
+          try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; targetHouse.approx = c.approx; } } catch (_) {}
+        }
       } else {
-        targetHouse = { id: uid(), number, note, lat: null, lng: null, people: [] };
+        targetHouse = { id: uid(), number, note, lat: null, lng: null, approx: false, people: [] };
         street.houses.push(targetHouse);
-        try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; } } catch (_) {}
+        try { const c = await fetchSchwedtCoords(street.name, number); if (c) { targetHouse.lat = c.lat; targetHouse.lng = c.lng; targetHouse.approx = c.approx; } } catch (_) {}
       }
       houseDialog.close(); saveData();
     });
@@ -717,7 +732,7 @@
       importFile.value = "";
     });
 
-    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null, lastPos = null, currentZoom = DEFAULT_ZOOM, smoothSpeed = 0;
+    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null, lastPos = null, currentZoom = DEFAULT_ZOOM, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
 
     function distanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000, toRad = d => d * Math.PI / 180;
@@ -726,10 +741,13 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function shortestAngleDiff(from, to) {
+      return ((to - from + 540) % 360) - 180;
+    }
+
     function applyDarkRoadStyle() {
       if (!map) return;
-      const style = map.getStyle();
-      const layers = style.layers || [];
+      const layers = map.getStyle().layers || [];
 
       for (const layer of layers) {
         try {
@@ -813,10 +831,10 @@
           const label = houseLabelText(house);
           const el = document.createElement("div");
           el.className = `house-pin tip-${houseTipLevel(house)}`;
-          el.innerHTML = `<div class="pin-num">${escapeHtml(house.number)}</div>${label ? `<div class="pin-name">${escapeHtml(label)}</div>` : ""}`;
+          el.innerHTML = `<div class="pin-num">${escapeHtml(house.number)}${house.approx ? "~" : ""}</div>${label ? `<div class="pin-name">${escapeHtml(label)}</div>` : ""}`;
           el.addEventListener("click", () => {
             const names = (house.people || []).map(p => `${p.name} (${FLOORS[p.floorIndex] || "EG"}${p.elevator ? ", Lift" : ""})`).join(" · ");
-            alert(`${street.name} ${house.number}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
+            alert(`${street.name} ${house.number}${house.approx ? " (Straßenmitte)" : ""}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
           });
           houseMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([house.lng, house.lat]).addTo(map));
         }
@@ -843,7 +861,7 @@
       }
       listEl.innerHTML = hits.map(({ street, house, dist }) => `
         <div class="radar-item">
-          <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}</span><span class="meta">${dist} m</span></div>
+          <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}${house.approx ? " ~" : ""}</span><span class="meta">${dist} m</span></div>
           ${house.note ? `<div class="meta" style="margin-top:3px;">${escapeHtml(house.note)}</div>` : ""}
           ${(house.people || []).map(p => {
             const chance = toChance(p.chance ?? (p.trend && p.trend.length ? p.trend[p.trend.length - 1] : 0));
@@ -860,25 +878,26 @@
       const el = document.getElementById("speedHud");
       el.innerHTML = `${kmh}<span>km/h</span>`;
 
-      if (kmh <= 50) {
-        el.style.color = "#f8fafc";
-        el.style.borderColor = "#64748b";
+      if (kmh <= 48) {
+        el.style.color = "#4ade80";
+        el.style.borderColor = "#4ade80";
         el.style.backgroundColor = "rgba(5, 8, 17, 0.94)";
-      } else if (kmh <= 60) {
-        const t = (kmh - 50) / 10;
-        const g = Math.round(140 * (1 - t));
-        const b = Math.round(140 * (1 - t));
-        el.style.color = `rgb(255, ${g}, ${b})`;
-        el.style.borderColor = `rgb(248, ${Math.round(90 * (1 - t))}, ${Math.round(90 * (1 - t))})`;
-        el.style.backgroundColor = "rgba(45, 10, 15, 0.94)";
-      } else {
-        const extra = Math.min((kmh - 60) / 40, 1);
-        const r = 255;
-        const g = Math.round(30 * (1 - extra));
-        const b = Math.round(30 * (1 - extra));
+      } else if (kmh < 60) {
+        const t = (kmh - 48) / 12; // 0 = Grün, 1 = Gelb/Orange
+        const r = Math.round(74 + (250 - 74) * t);
+        const g = Math.round(222 + (190 - 222) * t);
+        const b = Math.round(128 * (1 - t));
         el.style.color = `rgb(${r}, ${g}, ${b})`;
-        el.style.borderColor = `rgb(255, ${g}, ${b})`;
-        el.style.backgroundColor = "rgba(95, 6, 12, 0.96)";
+        el.style.borderColor = `rgb(${r}, ${g}, ${b})`;
+        el.style.backgroundColor = "rgba(32, 24, 8, 0.94)";
+      } else {
+        const extra = Math.min((kmh - 60) / 35, 1); // Gelb -> Knallrot
+        const r = 255;
+        const g = Math.round(190 * (1 - extra));
+        const b = 0;
+        el.style.color = `rgb(${r}, ${g}, ${b})`;
+        el.style.borderColor = `rgb(255, ${Math.round(50 * (1 - extra))}, ${Math.round(50 * (1 - extra))})`;
+        el.style.backgroundColor = `rgba(${Math.round(55 + 45 * extra)}, 8, 12, 0.96)`;
       }
     }
 
@@ -889,10 +908,22 @@
       try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
       if (!("geolocation" in navigator)) { document.getElementById("mapStatus").textContent = "Kein GPS verfügbar"; return; }
       gpsWatchId = navigator.geolocation.watchPosition(pos => {
-        const { latitude: lat, longitude: lng, speed } = pos.coords;
+        const { latitude: lat, longitude: lng, speed, heading } = pos.coords;
+        const mps = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, speed) : 0;
+
+        if (lastPos && mps >= 1.2) {
+          let course = (typeof heading === "number" && !Number.isNaN(heading)) ? heading : null;
+          if (course === null) {
+            const dLat = lat - lastPos.lat;
+            const dLng = (lng - lastPos.lng) * Math.cos((lat * Math.PI) / 180);
+            course = (Math.atan2(dLng, dLat) * 180) / Math.PI;
+          }
+          if (!hasBearing) { smoothBearing = course; hasBearing = true; }
+          else { smoothBearing = (smoothBearing + shortestAngleDiff(smoothBearing, course) * 0.35 + 360) % 360; }
+        }
         lastPos = { lat, lng };
-        const kmh = typeof speed === "number" && !Number.isNaN(speed) ? Math.max(0, speed * 3.6) : 0;
-        updateSpeedHud(kmh);
+
+        updateSpeedHud(mps * 3.6);
         document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
         if (map) {
           if (!dotMarker) {
@@ -901,7 +932,13 @@
           } else {
             dotMarker.setLngLat([lng, lat]);
           }
-          map.easeTo({ center: [lng, lat], zoom: currentZoom, pitch: 45, bearing: 0, duration: 450 });
+          map.easeTo({
+            center: [lng, lat],
+            zoom: currentZoom,
+            pitch: 45,
+            bearing: hasBearing ? smoothBearing : map.getBearing(),
+            duration: 450
+          });
         }
         updateRadar(lat, lng);
       }, err => { document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
@@ -926,7 +963,7 @@
     document.getElementById("closeMapBtn").addEventListener("click", stopMap);
     document.getElementById("centerCarBtn").addEventListener("click", () => {
       currentZoom = DEFAULT_ZOOM;
-      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: currentZoom, pitch: 45, bearing: 0 });
+      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: currentZoom, pitch: 45, bearing: hasBearing ? smoothBearing : 0 });
     });
 
     render();
