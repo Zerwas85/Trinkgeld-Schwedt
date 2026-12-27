@@ -68,6 +68,7 @@
     }
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: #0284c7; border-color: #0284c7; }
+    button.warn { background: #a16207; border-color: #facc15; color: #fff; }
     button.danger { background: #991b1b; border-color: #991b1b; }
     button.ghost { background: rgba(15, 23, 42, 0.72); }
     button.mini { padding: 4px 8px; font-size: 0.78rem; }
@@ -186,25 +187,41 @@
       background: var(--panel);
       color: var(--text);
       width: min(440px, 95vw);
+      max-height: 85vh;
+      overflow-y: auto;
       padding: 14px;
     }
-    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    dialog::backdrop { background: rgba(0,0,0,0.72); }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     .row { display: flex; gap: 8px; align-items: center; }
-    details.chance-acc {
+    details.chance-acc, details.pin-street-acc {
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--panel-2);
       padding: 8px 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
-    details.chance-acc > summary {
+    details.chance-acc > summary, details.pin-street-acc > summary {
       cursor: pointer;
       font-weight: 700;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      list-style: none;
     }
+    details.pin-street-acc > summary::-webkit-details-marker { display: none; }
+    .pin-house-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .pin-house-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+    }
+    .pin-house-btn:hover { border-color: #38bdf8; }
     .chance-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
     .chance-btn { padding: 8px 6px; text-align: center; }
     .chance-btn.active-0 { background: #991b1b; border-color: #f87171; }
@@ -227,15 +244,36 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       padding: 8px 10px;
       background: rgba(0, 0, 0, 0.96);
       border-bottom: 1px solid var(--border);
       z-index: 4;
     }
-    .map-status { font-size: 0.78rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .map-controls { display: flex; gap: 6px; flex-shrink: 0; }
+    .map-status { font-size: 0.76rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .map-controls { display: flex; gap: 5px; flex-shrink: 0; }
     #mapCanvas { position: relative; flex: 1 1 auto; width: 100%; height: 100%; touch-action: none; }
+    #mapOverlay.pin-mode #mapCanvas { cursor: crosshair; }
+
+    .pin-banner {
+      display: none;
+      position: fixed;
+      top: 52px;
+      left: 10px;
+      right: 10px;
+      z-index: 9;
+      background: #a16207;
+      color: #ffffff;
+      border: 1.5px solid #facc15;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #mapOverlay.pin-mode .pin-banner { display: flex; }
 
     .zoom-controls {
       position: fixed;
@@ -280,6 +318,7 @@
       white-space: nowrap;
       transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
     }
+    #mapOverlay.pin-mode .speed-hud { display: none; }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
 
     /* Links/Rechts Rand-Chips (nur für Umkreis-Treffer) */
@@ -463,9 +502,14 @@
     <div class="map-topbar">
       <div class="map-status" id="mapStatus">GPS wird gestartet …</div>
       <div class="map-controls">
+        <button id="pinModeBtn" type="button" class="warn mini">Pin setzen</button>
         <button id="centerCarBtn" type="button" class="ghost mini">Standort</button>
         <button id="closeMapBtn" type="button" class="danger mini">Schließen</button>
       </div>
+    </div>
+    <div class="pin-banner" id="pinBanner">
+      <span>Auf Karte tippen, um Pin zu setzen</span>
+      <button id="pinHereGpsBtn" type="button" class="mini primary">Hier (GPS)</button>
     </div>
     <div class="speed-hud" id="speedHud">0<span>km/h</span></div>
     <div class="zoom-controls">
@@ -484,6 +528,16 @@
     </aside>
   </section>
 
+  <!-- Akkordeon-Dialog: Punkt auf Karte mit Adresse verknüpfen -->
+  <dialog id="pinAssignDialog">
+    <h3 style="margin-top:0;">Pin mit Adresse verknüpfen</h3>
+    <div class="meta" id="pinCoordsText" style="margin-bottom:10px;"></div>
+    <div id="pinAccordionList"></div>
+    <div class="actions" style="margin-top:10px;">
+      <button type="button" id="closePinAssignDialog" class="ghost">Abbrechen</button>
+    </div>
+  </dialog>
+
   <dialog id="houseDialog">
     <form method="dialog" id="houseForm">
       <h3 id="houseDialogTitle">Hausnummer</h3>
@@ -491,7 +545,7 @@
       <input type="hidden" id="houseId" />
       <div class="field">
         <label>Hausnummer</label>
-        <input id="houseNumber" type="text" placeholder="z. B. 1 oder 27" required />
+        <input id="houseNumber" type="text" placeholder="z. B. 1b oder 27" required />
       </div>
       <div class="field">
         <label>Zusatz-Hinweis (z. B. Anfahrt über Gärten)</label>
@@ -552,7 +606,7 @@
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
     const BASE_IDLE_ZOOM = 18.8;
-    const BASE_FAST_ZOOM = 14.5; // mindestens 4 Stufen raus bei >= 50 km/h
+    const BASE_FAST_ZOOM = 14.5;
     const MIN_ZOOM = 13.0;
     const MAX_ZOOM = 20.5;
 
@@ -627,6 +681,8 @@
 
     let state = loadData();
     let isMapOpen = false;
+    let isPinMode = false;
+    let pendingPinCoords = null;
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -832,6 +888,68 @@
       importFile.value = "";
     });
 
+    // Pin-Setzen mit Akkordeon-Auswahl
+    const pinAssignDialog = document.getElementById("pinAssignDialog");
+    function setPinMode(on) {
+      isPinMode = Boolean(on);
+      document.getElementById("mapOverlay").classList.toggle("pin-mode", isPinMode);
+      document.getElementById("pinModeBtn").textContent = isPinMode ? "Abbrechen" : "Pin setzen";
+    }
+    document.getElementById("pinModeBtn").addEventListener("click", () => setPinMode(!isPinMode));
+    document.getElementById("pinHereGpsBtn").addEventListener("click", () => {
+      if (!lastPos) return alert("Noch kein GPS-Signal vorhanden.");
+      openPinAssignDialog(lastPos.lat, lastPos.lng);
+    });
+    document.getElementById("closePinAssignDialog").addEventListener("click", () => {
+      pendingPinCoords = null;
+      pinAssignDialog.close();
+    });
+
+    function openPinAssignDialog(lat, lng) {
+      pendingPinCoords = { lat, lng };
+      document.getElementById("pinCoordsText").textContent = `Koordinaten: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      const listEl = document.getElementById("pinAccordionList");
+      const streets = state.streets || [];
+      if (!streets.length) {
+        listEl.innerHTML = `<div class="meta">Noch keine Straßen im Logbuch vorhanden.</div>`;
+      } else {
+        listEl.innerHTML = streets.map(s => {
+          const houses = s.houses || [];
+          const missingCount = houses.filter(h => typeof h.lat !== "number" || typeof h.lng !== "number" || h.approx).length;
+          const badge = missingCount ? `<span class="geo-badge warn">${missingCount} offen</span>` : `<span class="geo-badge ok">alle OK</span>`;
+          const btns = houses.map(h => {
+            const hasExact = typeof h.lat === "number" && typeof h.lng === "number" && !h.approx;
+            const status = hasExact ? `<span class="geo-badge ok">OK</span>` : (h.approx ? `<span class="geo-badge approx">ca.</span>` : `<span class="geo-badge warn">fehlt</span>`);
+            const peopleNames = (h.people || []).map(p => p.name).join(", ");
+            return `<button type="button" class="pin-house-btn" onclick="assignPinToHouse('${s.id}','${h.id}')">
+              <span><strong>Nr. ${escapeHtml(h.number)}</strong>${peopleNames ? ` · <span class="meta">${escapeHtml(peopleNames)}</span>` : ""}</span>
+              ${status}
+            </button>`;
+          }).join("");
+          return `<details class="pin-street-acc"${missingCount ? " open" : ""}>
+            <summary><span>${escapeHtml(s.name)}</span>${badge}</summary>
+            <div class="pin-house-list">${btns || `<div class="meta">Keine Hausnummern.</div>`}</div>
+          </details>`;
+        }).join("");
+      }
+      pinAssignDialog.showModal();
+    }
+
+    window.assignPinToHouse = (streetId, houseId) => {
+      if (!pendingPinCoords) return;
+      const street = state.streets.find(s => s.id === streetId);
+      const house = street && street.houses.find(h => h.id === houseId);
+      if (!house) return;
+      house.lat = pendingPinCoords.lat;
+      house.lng = pendingPinCoords.lng;
+      house.approx = false;
+      pendingPinCoords = null;
+      pinAssignDialog.close();
+      setPinMode(false);
+      saveData();
+      if (lastPos) updateRadar(lastPos.lat, lastPos.lng);
+    };
+
     let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
     let lastPos = null, zoomOffset = 0, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
 
@@ -855,7 +973,6 @@
     }
 
     function computeTargetZoom(kmh) {
-      // 0 km/h -> 18.8 | 50+ km/h -> 14.5 (mindestens 4 Stufen weiter raus)
       const clamped = Math.min(Math.max(kmh, 0), 50);
       const t = clamped / 50;
       const autoZoom = BASE_IDLE_ZOOM - (BASE_IDLE_ZOOM - BASE_FAST_ZOOM) * t;
@@ -886,8 +1003,10 @@
           } else if (layer.type === "symbol") {
             if (id.includes("house") || id.includes("addr")) {
               map.setLayoutProperty(layer.id, "visibility", "visible");
-              map.setPaintProperty(layer.id, "text-color", "#e2e8f0");
-            } else if (layer.getLayout && layer.getLayout()["text-field"]) {
+              map.setPaintProperty(layer.id, "text-color", "#ffffff");
+              map.setPaintProperty(layer.id, "text-halo-color", "#000000");
+              map.setPaintProperty(layer.id, "text-halo-width", 2);
+            } else if (layer.layout && layer.layout["text-field"]) {
               map.setPaintProperty(layer.id, "text-color", "#e2e8f0");
               map.setPaintProperty(layer.id, "text-halo-color", "#050811");
               map.setPaintProperty(layer.id, "text-halo-width", 1.5);
@@ -911,6 +1030,28 @@
             "fill-extrusion-opacity": 0.9
           }
         }, labelLayerId);
+      }
+
+      // Expliziter Hausnummern-Layer direkt aus OpenMapTiles (sofern in der Kachel vorhanden)
+      if (!map.getLayer("schwedt-housenumbers") && map.getSource("openmaptiles")) {
+        map.addLayer({
+          id: "schwedt-housenumbers",
+          source: "openmaptiles",
+          "source-layer": "housenumber",
+          type: "symbol",
+          minzoom: 14,
+          layout: {
+            "text-field": ["get", "housenumber"],
+            "text-size": 12,
+            "text-allow-overlap": false,
+            "text-ignore-placement": false
+          },
+          paint: {
+            "text-color": "#ffffff",
+            "text-halo-color": "#000000",
+            "text-halo-width": 2.2
+          }
+        });
       }
     }
 
@@ -936,6 +1077,10 @@
         applyDarkRoadStyle();
         syncMapMarkers();
       });
+      map.on("click", e => {
+        if (!isPinMode) return;
+        openPinAssignDialog(e.lngLat.lat, e.lngLat.lng);
+      });
     }
 
     function syncMapMarkers() {
@@ -956,7 +1101,9 @@
           el.innerHTML = `<div class="pin-num">Nr. ${escapeHtml(house.number)}${house.approx ? "~" : ""}</div>`
             + (nameText ? `<div class="pin-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>` : "")
             + (floorText ? `<div class="pin-floor">${escapeHtml(floorText)}</div>` : "");
-          el.addEventListener("click", () => {
+          el.addEventListener("click", ev => {
+            if (isPinMode) return; // Klick geht durch an Karte
+            ev.stopPropagation();
             const names = people.map(p => `${p.name} (${personFloorText(p)})`).join(" · ");
             alert(`${street.name} ${house.number}${house.approx ? " (Straßenmitte)" : ""}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
           });
@@ -974,7 +1121,7 @@
 
       for (const item of hits) {
         const b = bearingDegrees(lat, lng, item.house.lat, item.house.lng);
-        const rel = shortestAngleDiff(refBearing, b); // negativ = links, positiv = rechts
+        const rel = shortestAngleDiff(refBearing, b);
         const first = (item.house.people || [])[0] || null;
         const isGold = houseTipLevel(item.house) === 100;
         const nameText = first ? `${isGold ? "★ " : ""}${first.name}` : `Nr. ${item.house.number}`;
@@ -1009,7 +1156,7 @@
 
       const listEl = document.getElementById("radarList");
       if (!hits.length) {
-        const hint = unmapped ? ` (${unmapped} ohne Karte – oben „Adressen suchen“)` : "";
+        const hint = unmapped ? ` · ${unmapped} ohne Pin (oben „Pin setzen“)` : "";
         listEl.innerHTML = `<div class="meta">Keine Adressen im Umkreis von ${RADAR_RADIUS_M} m${hint}.</div>`;
         return;
       }
@@ -1059,6 +1206,7 @@
 
     async function startMap() {
       isMapOpen = true;
+      setPinMode(false);
       document.getElementById("mapOverlay").classList.add("open");
       initMap(); syncMapMarkers();
       try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
@@ -1085,13 +1233,16 @@
           } else {
             dotMarker.setLngLat([lng, lat]);
           }
-          map.easeTo({
-            center: [lng, lat],
-            zoom: targetZoom,
-            pitch: 45,
-            bearing: hasBearing ? smoothBearing : map.getBearing(),
-            duration: 500
-          });
+          if (!isPinMode) {
+            map.easeTo({
+              center: [lng, lat],
+              zoom: targetZoom,
+              pitch: 45,
+              bearing: hasBearing ? smoothBearing : map.getBearing(),
+              duration: 950,
+              easing: t => t
+            });
+          }
         }
         updateRadar(lat, lng);
       }, err => { document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
@@ -1099,6 +1250,7 @@
 
     function stopMap() {
       isMapOpen = false;
+      setPinMode(false);
       document.getElementById("mapOverlay").classList.remove("open");
       if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
       try { if (wakeLock) wakeLock.release(); } catch (_) {}
@@ -1123,4 +1275,3 @@
   </script>
 </body>
 </html>
-
