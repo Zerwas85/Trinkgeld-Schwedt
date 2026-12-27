@@ -317,16 +317,16 @@
     }
 
     @keyframes blinkSlow {
-      0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
-      50% { opacity: 0.25; transform: translateX(-50%) scale(0.97); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
     }
     @keyframes blinkFast {
-      0%, 100% { opacity: 1; transform: translateX(-50%) scale(1.04); }
-      50% { opacity: 0.14; transform: translateX(-50%) scale(0.95); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.14; }
     }
     @keyframes blinkUltra {
-      0%, 100% { opacity: 1; transform: translateX(-50%) scale(1.08); }
-      50% { opacity: 0.08; transform: translateX(-50%) scale(0.93); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.08; }
     }
 
     .speed-hud {
@@ -353,56 +353,6 @@
     .speed-hud.blink-ultra { animation: blinkUltra 0.16s infinite; }
     #mapOverlay.pin-mode .speed-hud { display: none; }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
-
-    .edge-rail {
-      position: fixed;
-      top: 112px;
-      bottom: 24px;
-      z-index: 7;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      pointer-events: none;
-      max-width: 138px;
-      overflow: hidden;
-    }
-    .edge-rail.left { left: 8px; align-items: flex-start; }
-    .edge-rail.right { right: 64px; align-items: flex-end; }
-    .edge-chip {
-      pointer-events: auto;
-      background: #000000;
-      border: 1.5px solid #ffffff;
-      border-radius: 10px;
-      padding: 5px 8px;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.9);
-      max-width: 100%;
-      line-height: 1.18;
-    }
-    .edge-chip.gold { border-color: #facc15; }
-    .edge-chip-top {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: #ffffff;
-      white-space: nowrap;
-    }
-    .edge-chip-name {
-      font-size: 0.78rem;
-      font-weight: 800;
-      color: #ffffff;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .edge-chip-name.gold { color: #facc15; }
-    .edge-chip-floor {
-      font-size: 0.7rem;
-      font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-    }
 
     .house-pin {
       padding: 5px 8px;
@@ -488,8 +438,6 @@
       <button id="zoomInBtn" type="button" class="zoom-btn" aria-label="Hineinzoomen">+</button>
       <button id="zoomOutBtn" type="button" class="zoom-btn" aria-label="Herauszoomen">−</button>
     </div>
-    <div class="edge-rail left" id="edgeLeft"></div>
-    <div class="edge-rail right" id="edgeRight"></div>
     <canvas id="linkOverlayCanvas"></canvas>
     <div id="mapCanvas"></div>
   </section>
@@ -601,8 +549,7 @@
     const FLOORS = ["1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG", "12. OG"];
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
-    const EDGE_RADIUS_M = 150;
-    const LINE_RADIUS_M = 60;
+    const LINE_RADIUS_M = 100;
     const BASE_IDLE_ZOOM = 18.4;
     const BASE_FAST_ZOOM = 17.8;
     const MIN_ZOOM = 17.5;
@@ -723,9 +670,9 @@
         try { window.syncAdapter.push(state); } catch (_) {}
       }
       render();
-      if (isMapOpen) {
+      if (isMapOpen && lastPos) {
         syncMapMarkers();
-        if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
+        updateNearestLine(lastPos.lat, lastPos.lng);
       }
     }
 
@@ -992,7 +939,7 @@
       pinAssignDialog.close();
       setPinMode(false);
       saveData();
-      if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
+      if (lastPos) updateNearestLine(lastPos.lat, lastPos.lng);
     });
 
     function openPinAssignDialog(lat, lng) {
@@ -1047,7 +994,7 @@
       pinAssignDialog.close();
       setPinMode(false);
       saveData();
-      if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
+      if (lastPos) updateNearestLine(lastPos.lat, lastPos.lng);
     };
 
     function distanceMeters(lat1, lon1, lat2, lon2) {
@@ -1146,22 +1093,28 @@
       overlayRafId = requestAnimationFrame(tick);
     }
 
-    function updateNearestLine(lat, lng, allWithDist) {
-      const inRange = allWithDist.filter(item => item.dist <= LINE_RADIUS_M).sort((a, b) => a.dist - b.dist);
-      if (!inRange.length) {
+    function updateNearestLine(lat, lng) {
+      let nearest = null;
+      for (const street of state.streets || []) {
+        for (const house of street.houses || []) {
+          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
+          const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
+          if (dist <= LINE_RADIUS_M && (!nearest || dist < nearest.dist)) {
+            nearest = { house, dist };
+          }
+        }
+      }
+      if (!nearest) {
         activeLinkTarget = null;
         drawLinkCanvas();
         return;
       }
-
-      const chosen = inRange[0];
-      const isGold = houseTipLevel(chosen.house) === 100;
-
+      const isGold = houseTipLevel(nearest.house) === 100;
       activeLinkTarget = {
-        lat: chosen.house.lat,
-        lng: chosen.house.lng,
+        lat: nearest.house.lat,
+        lng: nearest.house.lng,
         isGold,
-        label: `${chosen.dist} m`
+        label: `${nearest.dist} m`
       };
       drawLinkCanvas();
     }
@@ -1261,7 +1214,7 @@
         applyDarkRoadStyle();
         syncMapMarkers();
         map.resize();
-        if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
+        if (lastPos) updateNearestLine(lastPos.lat, lastPos.lng);
       });
       map.on("click", e => {
         if (!isPinMode) return;
@@ -1296,63 +1249,6 @@
           houseMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([house.lng, house.lat]).addTo(map));
         }
       }
-    }
-
-    function isHouseVisibleOnMap(house) {
-      if (!map || typeof house.lat !== "number" || typeof house.lng !== "number") return false;
-      try {
-        const pt = map.project([house.lng, house.lat]);
-        const c = map.getCanvas();
-        const pad = 24;
-        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 24);
-      } catch (_) {
-        return false;
-      }
-    }
-
-    function renderEdgeChips(hits, lat, lng) {
-      const leftEl = document.getElementById("edgeLeft");
-      const rightEl = document.getElementById("edgeRight");
-      const leftChips = [];
-      const rightChips = [];
-      const refBearing = hasBearing ? smoothBearing : (map ? map.getBearing() : 0);
-
-      for (const item of hits) {
-        if (isHouseVisibleOnMap(item.house)) continue;
-        const b = bearingDegrees(lat, lng, item.house.lat, item.house.lng);
-        const rel = shortestAngleDiff(refBearing, b);
-        const first = (item.house.people || [])[0] || null;
-        const isGold = houseTipLevel(item.house) === 100;
-        const nameText = first ? `${isGold ? "★ " : ""}${first.name}` : `Nr. ${item.house.number}`;
-        const floorText = first ? personFloorText(first) : "";
-        const html = `<div class="edge-chip${isGold ? " gold" : ""}">
-          <div class="edge-chip-top"><span>Nr. ${escapeHtml(item.house.number)}</span><span>${item.dist} m</span></div>
-          <div class="edge-chip-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>
-          ${floorText ? `<div class="edge-chip-floor">${escapeHtml(floorText)}</div>` : ""}
-        </div>`;
-
-        if (rel < 0 && leftChips.length < 6) leftChips.push(html);
-        else if (rel >= 0 && rightChips.length < 6) rightChips.push(html);
-      }
-
-      leftEl.innerHTML = leftChips.join("");
-      rightEl.innerHTML = rightChips.join("");
-    }
-
-    function updateEdgeOverlays(lat, lng) {
-      const allWithDist = [];
-      const hits = [];
-      for (const street of state.streets || []) {
-        for (const house of street.houses || []) {
-          if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
-          const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
-          allWithDist.push({ street, house, dist });
-          if (dist <= EDGE_RADIUS_M) hits.push({ street, house, dist });
-        }
-      }
-      hits.sort((a, b) => a.dist - b.dist);
-      renderEdgeChips(hits, lat, lng);
-      updateNearestLine(lat, lng, allWithDist);
     }
 
     function applySpeedVisuals(kmh) {
@@ -1399,7 +1295,7 @@
       document.getElementById("mapOverlay").classList.add("open");
       initMap(); syncMapMarkers(); startOverlayLoop();
       applySpeedVisuals(Math.round(smoothSpeed));
-      setTimeout(() => { if (map) { map.resize(); applyDarkRoadStyle(); if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng); } }, 120);
+      setTimeout(() => { if (map) { map.resize(); applyDarkRoadStyle(); if (lastPos) updateNearestLine(lastPos.lat, lastPos.lng); } }, 120);
       try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
       if (!("geolocation" in navigator)) { document.getElementById("mapStatus").textContent = "Kein GPS verfügbar"; return; }
       gpsWatchId = navigator.geolocation.watchPosition(pos => {
@@ -1435,7 +1331,7 @@
             });
           }
         }
-        updateEdgeOverlays(lat, lng);
+        updateNearestLine(lat, lng);
       }, err => { document.getElementById("mapStatus").textContent = `GPS-Fehler: ${err.message}`; }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
     }
 
