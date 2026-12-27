@@ -305,11 +305,6 @@
       justify-content: center;
       padding: 0;
     }
-    .zoom-btn.listening {
-      border-color: #38bdf8;
-      background: #0369a1;
-      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.35);
-    }
 
     .speed-hud {
       position: fixed;
@@ -333,78 +328,10 @@
     #mapOverlay.pin-mode .speed-hud { display: none; }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
 
-    .target-pill {
-      display: none;
-      position: fixed;
-      left: 50%;
-      bottom: 18px;
-      transform: translateX(-50%);
-      z-index: 8;
-      background: rgba(2, 6, 23, 0.96);
-      border: 2px solid #38bdf8;
-      color: #ffffff;
-      border-radius: 999px;
-      padding: 7px 12px;
-      gap: 10px;
-      align-items: center;
-      font-size: 0.85rem;
-      font-weight: 800;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.9);
-      max-width: calc(100vw - 24px);
-    }
-    .target-pill.active { display: flex; }
-    .target-pill .dist { color: #38bdf8; white-space: nowrap; }
-    .target-pill .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .confirm-box {
-      display: none;
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 12;
-      width: min(320px, 90vw);
-      background: rgba(2, 6, 23, 0.98);
-      border: 2px solid #38bdf8;
-      border-radius: 16px;
-      padding: 16px;
-      text-align: center;
-      box-shadow: 0 10px 34px rgba(0,0,0,0.95);
-    }
-    .confirm-box.open { display: block; }
-    .ring-wrap {
-      position: relative;
-      width: 74px;
-      height: 74px;
-      margin: 0 auto 10px;
-      display: grid;
-      place-items: center;
-    }
-    .ring-svg { width: 74px; height: 74px; transform: rotate(-90deg); }
-    .ring-bg { fill: none; stroke: #1e293b; stroke-width: 6; }
-    .ring-fg {
-      fill: none;
-      stroke: #38bdf8;
-      stroke-width: 6;
-      stroke-linecap: round;
-      stroke-dasharray: 188.5;
-      stroke-dashoffset: 0;
-      transition: stroke-dashoffset 0.1s linear;
-    }
-    .ring-num {
-      position: absolute;
-      font-size: 1.5rem;
-      font-weight: 900;
-      color: #ffffff;
-    }
-    .confirm-title { font-size: 0.95rem; font-weight: 800; color: #e2e8f0; margin-bottom: 4px; }
-    .confirm-target { font-size: 1.15rem; font-weight: 900; color: #facc15; margin-bottom: 12px; }
-    .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-
     .edge-rail {
       position: fixed;
       top: 112px;
-      bottom: 66px;
+      bottom: 24px;
       z-index: 7;
       display: flex;
       flex-direction: column;
@@ -464,7 +391,6 @@
       max-width: 170px;
     }
     .house-pin.tip-100 { border-color: #facc15; }
-    .house-pin.target-pin { border-color: #38bdf8; box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.45), 0 3px 14px rgba(0,0,0,0.95); }
     .house-pin .pin-num { font-size: 0.78rem; font-weight: 900; color: #ffffff; }
     .house-pin .pin-name {
       font-size: 0.76rem;
@@ -493,6 +419,22 @@
       box-shadow: 0 0 0 7px rgba(56, 189, 248, 0.35), 0 3px 10px rgba(0, 0, 0, 0.85);
       pointer-events: none;
     }
+
+    .nearest-tag {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(2, 6, 23, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      font-size: 0.68rem;
+      font-weight: 800;
+      line-height: 1.1;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+    .nearest-tag.c-0 { color: var(--tip-red); border-color: rgba(248, 113, 113, 0.75); }
+    .nearest-tag.c-50 { color: var(--tip-green); border-color: rgba(74, 222, 128, 0.75); }
+    .nearest-tag.c-100 { color: var(--tip-gold); border-color: rgba(250, 204, 21, 0.9); }
   </style>
 </head>
 <body>
@@ -504,6 +446,8 @@
     </div>
     <div class="toolbar">
       <button id="openMapBtn" type="button" class="primary mini">Karte</button>
+      <button id="cameraOcrBtn" type="button" class="ghost mini">📷 Foto</button>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden />
       <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
       <button id="exportBtn" type="button" class="mini">Backup</button>
       <button id="importBtn" type="button" class="ghost mini">Laden</button>
@@ -533,35 +477,12 @@
     </div>
     <div class="speed-hud" id="speedHud">0<span>km/h</span></div>
     <div class="zoom-controls">
-      <button id="voiceTargetBtn" type="button" class="zoom-btn" aria-label="Sprachziel">🎤</button>
       <button id="zoomInBtn" type="button" class="zoom-btn" aria-label="Hineinzoomen">+</button>
       <button id="zoomOutBtn" type="button" class="zoom-btn" aria-label="Herauszoomen">−</button>
     </div>
     <div class="edge-rail left" id="edgeLeft"></div>
     <div class="edge-rail right" id="edgeRight"></div>
     <div id="mapCanvas"></div>
-
-    <div class="confirm-box" id="confirmBox" role="dialog" aria-live="polite">
-      <div class="ring-wrap">
-        <svg class="ring-svg" viewBox="0 0 74 74">
-          <circle class="ring-bg" cx="37" cy="37" r="30"></circle>
-          <circle class="ring-fg" id="ringFg" cx="37" cy="37" r="30"></circle>
-        </svg>
-        <div class="ring-num" id="ringNum">5</div>
-      </div>
-      <div class="confirm-title">Meinst du diesen Kontakt?</div>
-      <div class="confirm-target" id="confirmTargetText">Zippro</div>
-      <div class="confirm-actions">
-        <button type="button" class="primary" id="confirmYesBtn">Ja</button>
-        <button type="button" class="ghost" id="confirmNoBtn">Nein</button>
-      </div>
-    </div>
-
-    <div class="target-pill" id="targetPill">
-      <span class="name" id="targetPillName">Zippro</span>
-      <span class="dist" id="targetPillDist">– m</span>
-      <button type="button" class="danger mini" id="clearTargetBtn">✕</button>
-    </div>
   </section>
 
   <dialog id="pinAssignDialog">
@@ -632,7 +553,7 @@
       <input type="hidden" id="personId" />
       <div class="field">
         <label>Name / Kürzel</label>
-        <input id="personName" type="text" placeholder="z. B. Zippro" required />
+        <input id="personName" type="text" placeholder="z. B. Ricardo Wilke" required />
       </div>
       <div class="field">
         <label>Stockwerk (EG bis 11. OG)</label>
@@ -660,6 +581,7 @@
   </dialog>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     const errBox = document.getElementById("errBox");
     function showErr(msg) { errBox.style.display = "block"; errBox.textContent = "Fehler: " + msg; }
@@ -671,12 +593,14 @@
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
+    const NEAR_ENTER_M = 50;
+    const NEAR_EXIT_M = 58;
     const BASE_IDLE_ZOOM = 18.4;
     const BASE_FAST_ZOOM = 17.8;
     const MIN_ZOOM = 17.5;
     const MAX_ZOOM = 20.5;
     const ROAD_WIDTH_FACTOR = 1.1;
-    const RING_CIRCUMFERENCE = 2 * Math.PI * 30;
+    const PROX_PALETTE = ["#38bdf8", "#a78bfa", "#2dd4bf", "#fb923c", "#f472b6"];
 
     const floorSelect = document.getElementById("personFloor");
     const pinFloorSelect = document.getElementById("pinFloorSelect");
@@ -753,10 +677,9 @@
     let isMapOpen = false;
     let isPinMode = false;
     let pendingPinCoords = null;
-    let activeTarget = null;
-    let pendingConfirmTarget = null;
-    let confirmTimerId = null;
     const styledLineWidths = new Set();
+    const activeNearIds = new Set();
+    let lockedNearestHouseId = null;
 
     window.syncAdapter = window.syncAdapter || null;
 
@@ -768,7 +691,7 @@
       render();
       if (isMapOpen) {
         syncMapMarkers();
-        updateTargetLine();
+        if (lastPos) updateEdgeOverlays(lastPos.lat, lastPos.lng);
       }
     }
 
@@ -821,6 +744,58 @@
         return `<details class="street" open><summary><span>${escapeHtml(street.name)}</span><span class="meta">${(street.houses || []).length} Nr.</span></summary><div class="street-body"><div class="actions"><button type="button" class="primary mini" onclick="openHouseModal('${street.id}')">+ Hausnummer</button><button type="button" class="danger mini" onclick="deleteStreet('${street.id}')">Straße löschen</button></div>${housesHtml || `<div class="meta" style="margin-top:6px;">Keine Hausnummern.</div>`}</div></details>`;
       }).join("");
     }
+
+    // Kamera / OCR-Setup (lokal im Browser)
+    const cameraInput = document.getElementById("cameraInput");
+    const cameraOcrBtn = document.getElementById("cameraOcrBtn");
+    cameraOcrBtn.addEventListener("click", () => cameraInput.click());
+    cameraInput.addEventListener("change", async () => {
+      const file = cameraInput.files && cameraInput.files[0];
+      cameraInput.value = "";
+      if (!file) return;
+      if (typeof Tesseract === "undefined") return alert("OCR-Modul konnte nicht geladen werden.");
+      const prevLabel = cameraOcrBtn.textContent;
+      cameraOcrBtn.disabled = true;
+      cameraOcrBtn.textContent = "📷 Lesend…";
+      try {
+        const res = await Tesseract.recognize(file, "deu");
+        const lines = String((res && res.data && res.data.text) || "")
+          .split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(Boolean);
+        let streetName = "";
+        let houseNumber = "";
+        let personName = "";
+        for (const line of lines) {
+          const m = line.match(/^([A-Za-zÄÖÜäöüß.\-\s]+?)\s+(\d+[A-Za-z]?)$/);
+          if (m && !streetName) {
+            streetName = m[1].trim();
+            houseNumber = m[2].trim();
+          } else if (!personName && line.length >= 2 && line.length <= 40) {
+            personName = line;
+          }
+        }
+        if (!state.streets.length) state.streets.push({ id: uid(), name: streetName || "Neue Straße", houses: [] });
+        let street = state.streets.find(s => streetName && s.name.toLowerCase() === streetName.toLowerCase()) || state.streets[0];
+        if (streetName && street.name !== streetName && !state.streets.some(s => s.name.toLowerCase() === streetName.toLowerCase())) {
+          street = { id: uid(), name: streetName, houses: [] };
+          state.streets.push(street);
+        }
+        let house = street.houses.find(h => houseNumber && h.number.toLowerCase() === houseNumber.toLowerCase());
+        if (!house) {
+          house = { id: uid(), number: houseNumber || "1", note: "", lat: null, lng: null, approx: false, people: [] };
+          street.houses.push(house);
+        }
+        saveData();
+        openPersonModal(street.id, house.id, null);
+        document.getElementById("personName").value = personName;
+      } catch (_) {
+        alert("Texterkennung fehlgeschlagen.");
+      } finally {
+        cameraOcrBtn.disabled = false;
+        cameraOcrBtn.textContent = prevLabel;
+      }
+    });
 
     async function queryNominatim(queryText) {
       const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(queryText)}`;
@@ -970,7 +945,7 @@
       importFile.value = "";
     });
 
-    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
+    let map = null, dotMarker = null, nearestTagMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
     let lastPos = null, zoomOffset = 0, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
 
     function setMapPanEnabled(enabled) {
@@ -1099,11 +1074,6 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function formatDist(meters) {
-      if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
-      return `${Math.round(meters)} m`;
-    }
-
     function bearingDegrees(lat1, lon1, lat2, lon2) {
       const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
       const dLon = toRad(lon2 - lon1);
@@ -1133,67 +1103,89 @@
       return copy;
     }
 
-    function ensureTargetLineLayer() {
+    function ensureProximityLineLayer() {
       if (!map) return;
-      const geojson = {
-        type: "FeatureCollection",
-        features: []
-      };
-      if (!map.getSource("target-thread-src")) {
-        map.addSource("target-thread-src", { type: "geojson", data: geojson });
+      if (!map.getSource("near-links-src")) {
+        map.addSource("near-links-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       }
-      if (!map.getLayer("target-thread-line")) {
+      if (!map.getLayer("near-links-line")) {
         map.addLayer({
-          id: "target-thread-line",
+          id: "near-links-line",
           type: "line",
-          source: "target-thread-src",
+          source: "near-links-src",
           paint: {
-            "line-color": "#38bdf8",
-            "line-width": 4,
+            "line-color": ["get", "color"],
+            "line-width": 2.6,
             "line-dasharray": [2.2, 1.8],
-            "line-opacity": 0.96
+            "line-opacity": 0.92
           }
         });
       }
     }
 
-    function updateTargetLine() {
-      const pill = document.getElementById("targetPill");
-      if (!activeTarget) {
-        pill.classList.remove("active");
-        if (map && map.getSource("target-thread-src")) {
-          map.getSource("target-thread-src").setData({ type: "FeatureCollection", features: [] });
+    function updateProximityLines(lat, lng, allWithDist) {
+      if (!map) return;
+      ensureProximityLineLayer();
+
+      const nearItems = [];
+      for (const item of allWithDist) {
+        const id = item.house.id;
+        if (item.dist <= NEAR_ENTER_M) activeNearIds.add(id);
+        else if (item.dist > NEAR_EXIT_M) activeNearIds.delete(id);
+
+        if (activeNearIds.has(id)) {
+          nearItems.push(item);
         }
+      }
+      nearItems.sort((a, b) => a.dist - b.dist);
+
+      const features = nearItems.map((item, idx) => ({
+        type: "Feature",
+        properties: { color: PROX_PALETTE[idx % PROX_PALETTE.length] },
+        geometry: {
+          type: "LineString",
+          coordinates: [[lng, lat], [item.house.lng, item.house.lat]]
+        }
+      }));
+      map.getSource("near-links-src").setData({ type: "FeatureCollection", features });
+
+      if (!nearItems.length) {
+        lockedNearestHouseId = null;
+        if (nearestTagMarker) { nearestTagMarker.remove(); nearestTagMarker = null; }
         return;
       }
-      let houseRef = null;
-      for (const s of state.streets || []) {
-        const h = (s.houses || []).find(x => x.id === activeTarget.houseId);
-        if (h && typeof h.lat === "number" && typeof h.lng === "number") { houseRef = h; break; }
-      }
-      if (!houseRef) {
-        activeTarget = null;
-        pill.classList.remove("active");
-        return;
-      }
-      pill.classList.add("active");
-      document.getElementById("targetPillName").textContent = `${activeTarget.name} · ${activeTarget.street} ${houseRef.number}`;
 
-      const from = lastPos ? [lastPos.lng, lastPos.lat] : SCHWEDT_CENTER;
-      const to = [houseRef.lng, houseRef.lat];
-      const dist = distanceMeters(from[1], from[0], to[1], to[0]);
-      document.getElementById("targetPillDist").textContent = formatDist(dist);
-
-      if (map) {
-        ensureTargetLineLayer();
-        map.getSource("target-thread-src").setData({
-          type: "FeatureCollection",
-          features: [{
-            type: "Feature",
-            geometry: { type: "LineString", coordinates: [from, to] }
-          }]
-        });
+      const top = nearItems[0];
+      let chosen = top;
+      if (lockedNearestHouseId && lockedNearestHouseId !== top.house.id) {
+        const curLocked = nearItems.find(x => x.house.id === lockedNearestHouseId);
+        if (curLocked && curLocked.dist <= top.dist + 6) {
+          chosen = curLocked;
+        } else {
+          lockedNearestHouseId = top.house.id;
+        }
+      } else {
+        lockedNearestHouseId = top.house.id;
       }
+
+      const people = chosen.house.people || [];
+      const first = people[0] || null;
+      const labelName = first ? first.name : `Nr. ${chosen.house.number}`;
+      const chance = first ? toChance(first.chance ?? (first.trend && first.trend.length ? first.trend[first.trend.length - 1] : 0)) : houseTipLevel(chosen.house);
+
+      const t = Math.min(0.28, Math.max(0.14, 14 / Math.max(chosen.dist, 12)));
+      const tagLng = lng + (chosen.house.lng - lng) * t;
+      const tagLat = lat + (chosen.house.lat - lat) * t;
+
+      if (!nearestTagMarker) {
+        const el = document.createElement("div");
+        nearestTagMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([tagLng, tagLat]).addTo(map);
+      } else {
+        nearestTagMarker.setLngLat([tagLng, tagLat]);
+      }
+      const el = nearestTagMarker.getElement();
+      el.className = `nearest-tag c-${chance}`;
+      el.textContent = `${chance === 100 ? "★ " : ""}${labelName}`;
     }
 
     function applyDarkRoadStyle() {
@@ -1260,8 +1252,7 @@
           }, anchor);
         }
       } catch (_) {}
-      ensureTargetLineLayer();
-      updateTargetLine();
+      ensureProximityLineLayer();
     }
 
     function initMap() {
@@ -1310,12 +1301,11 @@
           const people = house.people || [];
           const first = people[0] || null;
           const isGold = houseTipLevel(house) === 100;
-          const isTarget = activeTarget && activeTarget.houseId === house.id;
           const nameText = first ? `${isGold ? "★ " : ""}${first.name}${people.length > 1 ? ` (+${people.length - 1})` : ""}` : "";
           const floorText = first ? personFloorText(first) : "";
 
           const el = document.createElement("div");
-          el.className = `house-pin${isGold ? " tip-100" : ""}${isTarget ? " target-pin" : ""}`;
+          el.className = `house-pin${isGold ? " tip-100" : ""}`;
           el.innerHTML = `<div class="pin-num">Nr. ${escapeHtml(house.number)}${house.approx ? "~" : ""}</div>`
             + (nameText ? `<div class="pin-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>` : "")
             + (floorText ? `<div class="pin-floor">${escapeHtml(floorText)}</div>` : "");
@@ -1330,132 +1320,13 @@
       }
     }
 
-    function findContactMatch(spokenText) {
-      const raw = String(spokenText || "").toLowerCase().trim();
-      const cleaned = raw
-        .replace(/^(navigiere\s*(mich\s*)?(zu|nach)|bring\s*mich\s*(zu|nach)|zeig\s*(mir\s*)?)\s*/i, "")
-        .trim();
-      const needle = cleaned || raw;
-      if (!needle) return null;
-
-      const candidates = [];
-      for (const s of state.streets || []) {
-        for (const h of s.houses || []) {
-          if (typeof h.lat !== "number" || typeof h.lng !== "number") continue;
-          for (const p of h.people || []) {
-            const nameLower = p.name.toLowerCase();
-            let score = 0;
-            if (nameLower === needle) score = 100;
-            else if (nameLower.includes(needle) || needle.includes(nameLower)) score = 80;
-            else {
-              const normA = nameLower.replace(/pp/g, "p");
-              const normB = needle.replace(/pp/g, "p");
-              if (normA === normB) score = 75;
-            }
-            if (score > 0) {
-              candidates.push({ score, personId: p.id, name: p.name, houseId: h.id, street: s.name, number: h.number, lat: h.lat, lng: h.lng });
-            }
-          }
-        }
-      }
-      candidates.sort((a, b) => b.score - a.score);
-      return candidates[0] || null;
-    }
-
-    function closeConfirmBox() {
-      if (confirmTimerId) { clearInterval(confirmTimerId); confirmTimerId = null; }
-      pendingConfirmTarget = null;
-      document.getElementById("confirmBox").classList.remove("open");
-    }
-
-    function acceptConfirmTarget() {
-      if (!pendingConfirmTarget) return;
-      const chosen = pendingConfirmTarget;
-      closeConfirmBox();
-      activeTarget = chosen;
-      syncMapMarkers();
-      updateTargetLine();
-      if (map) {
-        map.easeTo({ center: [chosen.lng, chosen.lat], zoom: Math.max(map.getZoom(), 17.8), duration: 750 });
-      }
-    }
-
-    function startConfirmCountdown(match) {
-      closeConfirmBox();
-      pendingConfirmTarget = match;
-      const totalMs = 5000;
-      const start = Date.now();
-      const box = document.getElementById("confirmBox");
-      const ring = document.getElementById("ringFg");
-      const num = document.getElementById("ringNum");
-      document.getElementById("confirmTargetText").textContent = `${match.name} (${match.street} ${match.number})`;
-      ring.style.strokeDashoffset = "0";
-      num.textContent = "5";
-      box.classList.add("open");
-
-      confirmTimerId = setInterval(() => {
-        const leftMs = Math.max(0, totalMs - (Date.now() - start));
-        const ratio = leftMs / totalMs;
-        ring.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
-        num.textContent = String(Math.max(1, Math.ceil(leftMs / 1000)));
-        if (leftMs <= 0) {
-          acceptConfirmTarget();
-        }
-      }, 80);
-    }
-
-    document.getElementById("confirmYesBtn").addEventListener("click", acceptConfirmTarget);
-    document.getElementById("confirmNoBtn").addEventListener("click", closeConfirmBox);
-    document.getElementById("clearTargetBtn").addEventListener("click", () => {
-      activeTarget = null;
-      syncMapMarkers();
-      updateTargetLine();
-    });
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const voiceBtn = document.getElementById("voiceTargetBtn");
-    voiceBtn.addEventListener("click", () => {
-      if (!SpeechRec) {
-        const typed = prompt("Kontaktname zum Ansteuern (z. B. Zippro):");
-        if (!typed) return;
-        const m = findContactMatch(typed);
-        if (!m) return alert(`Kein Kontakt mit Pin für „${typed}“ gefunden.`);
-        startConfirmCountdown(m);
-        return;
-      }
-      const rec = new SpeechRec();
-      rec.lang = "de-DE";
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-      voiceBtn.classList.add("listening");
-      document.getElementById("mapStatus").textContent = "Höre zu …";
-
-      rec.onresult = ev => {
-        const transcript = ev.results[0][0].transcript || "";
-        const match = findContactMatch(transcript);
-        if (!match) {
-          document.getElementById("mapStatus").textContent = `Nichts gefunden für „${transcript}“`;
-          return;
-        }
-        document.getElementById("mapStatus").textContent = "Karte aktiv";
-        startConfirmCountdown(match);
-      };
-      rec.onerror = () => {
-        document.getElementById("mapStatus").textContent = "Sprache nicht erkannt";
-      };
-      rec.onend = () => {
-        voiceBtn.classList.remove("listening");
-      };
-      try { rec.start(); } catch (_) { voiceBtn.classList.remove("listening"); }
-    });
-
     function isHouseVisibleOnMap(house) {
       if (!map || typeof house.lat !== "number" || typeof house.lng !== "number") return false;
       try {
         const pt = map.project([house.lng, house.lat]);
         const c = map.getCanvas();
         const pad = 24;
-        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 64);
+        return pt.x >= pad && pt.x <= (c.clientWidth - pad) && pt.y >= 96 && pt.y <= (c.clientHeight - 24);
       } catch (_) {
         return false;
       }
@@ -1491,17 +1362,19 @@
     }
 
     function updateEdgeOverlays(lat, lng) {
+      const allWithDist = [];
       const hits = [];
       for (const street of state.streets || []) {
         for (const house of street.houses || []) {
           if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
           const dist = Math.round(distanceMeters(lat, lng, house.lat, house.lng));
+          allWithDist.push({ street, house, dist });
           if (dist <= RADAR_RADIUS_M) hits.push({ street, house, dist });
         }
       }
       hits.sort((a, b) => a.dist - b.dist);
       renderEdgeChips(hits, lat, lng);
-      updateTargetLine();
+      updateProximityLines(lat, lng, allWithDist);
     }
 
     function updateSpeedHud(rawKmh) {
@@ -1563,7 +1436,7 @@
           } else {
             dotMarker.setLngLat([lng, lat]);
           }
-          if (!isPinMode && !activeTarget) {
+          if (!isPinMode) {
             map.easeTo({
               center: [lng, lat],
               zoom: targetZoom,
@@ -1581,7 +1454,6 @@
     function stopMap() {
       isMapOpen = false;
       setPinMode(false);
-      closeConfirmBox();
       document.getElementById("mapOverlay").classList.remove("open");
       if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
       try { if (wakeLock) wakeLock.release(); } catch (_) {}
