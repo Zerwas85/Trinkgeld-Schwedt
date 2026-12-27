@@ -436,32 +436,15 @@
       margin-top: 1px;
     }
 
-    @keyframes dotBlinkSlow {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.25; transform: scale(0.9); }
-    }
-    @keyframes dotBlinkFast {
-      0%, 100% { opacity: 1; transform: scale(1.12); }
-      50% { opacity: 0.14; transform: scale(0.86); }
-    }
-    @keyframes dotBlinkUltra {
-      0%, 100% { opacity: 1; transform: scale(1.22); }
-      50% { opacity: 0.08; transform: scale(0.8); }
-    }
-
     .dot-marker {
       width: 24px;
       height: 24px;
       border-radius: 999px;
-      background: #4ade80;
+      background: #38bdf8;
       border: 3px solid #ffffff;
-      box-shadow: 0 0 0 7px rgba(74, 222, 128, 0.35), 0 3px 10px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 0 0 7px rgba(56, 189, 248, 0.35), 0 3px 10px rgba(0, 0, 0, 0.9);
       pointer-events: none;
-      transition: background-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .dot-marker.blink-slow { animation: dotBlinkSlow 0.95s infinite; }
-    .dot-marker.blink-fast { animation: dotBlinkFast 0.34s infinite; }
-    .dot-marker.blink-ultra { animation: dotBlinkUltra 0.16s infinite; }
   </style>
 </head>
 <body>
@@ -1125,7 +1108,7 @@
       ctx.save();
       ctx.beginPath();
       ctx.setLineDash([10, 7]);
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 4;
       ctx.strokeStyle = "#000000";
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
@@ -1133,7 +1116,7 @@
 
       ctx.beginPath();
       ctx.setLineDash([10, 7]);
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.6;
       ctx.strokeStyle = color;
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
@@ -1142,10 +1125,10 @@
 
       const mx = (p1.x + p2.x) / 2;
       const my = (p1.y + p2.y) / 2;
-      ctx.font = "800 12px system-ui, sans-serif";
+      ctx.font = "900 13px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 4;
       ctx.strokeStyle = "#000000";
       ctx.strokeText(activeLinkTarget.label, mx, my);
       ctx.fillStyle = color;
@@ -1172,16 +1155,13 @@
       }
 
       const chosen = inRange[0];
-      const people = chosen.house.people || [];
-      const first = people[0] || null;
       const isGold = houseTipLevel(chosen.house) === 100;
-      const labelName = first ? first.name : `Nr. ${chosen.house.number}`;
 
       activeLinkTarget = {
         lat: chosen.house.lat,
         lng: chosen.house.lng,
         isGold,
-        label: `${isGold ? "★ " : ""}${labelName} (${chosen.dist} m)`
+        label: `${chosen.dist} m`
       };
       drawLinkCanvas();
     }
@@ -1377,30 +1357,23 @@
 
     function applySpeedVisuals(kmh) {
       const hud = document.getElementById("speedHud");
-      const dotEl = dotMarker ? dotMarker.getElement() : null;
-
       hud.classList.remove("blink-slow", "blink-fast", "blink-ultra");
-      if (dotEl) dotEl.classList.remove("blink-slow", "blink-fast", "blink-ultra");
 
       let color = "#4ade80";
       let bg = "rgba(0, 0, 0, 0.94)";
-      let glow = "rgba(74, 222, 128, 0.35)";
       let blinkClass = "";
 
       if (kmh > 60) {
         color = "#ff2a2a";
         bg = "rgba(65, 6, 10, 0.97)";
-        glow = "rgba(255, 42, 42, 0.78)";
         blinkClass = "blink-ultra";
       } else if (kmh >= 56) {
         color = "#ff2a2a";
         bg = "rgba(50, 8, 12, 0.96)";
-        glow = "rgba(255, 42, 42, 0.55)";
         blinkClass = "blink-fast";
       } else if (kmh >= 51) {
         color = "#facc15";
         bg = "rgba(32, 24, 8, 0.95)";
-        glow = "rgba(250, 204, 21, 0.55)";
         blinkClass = "blink-slow";
       }
 
@@ -1408,12 +1381,6 @@
       hud.style.borderColor = color;
       hud.style.backgroundColor = bg;
       if (blinkClass) hud.classList.add(blinkClass);
-
-      if (dotEl) {
-        dotEl.style.backgroundColor = color;
-        dotEl.style.boxShadow = `0 0 0 8px ${glow}, 0 3px 12px rgba(0, 0, 0, 0.95)`;
-        if (blinkClass) dotEl.classList.add(blinkClass);
-      }
     }
 
     function updateSpeedHud(rawKmh) {
@@ -1454,7 +1421,6 @@
           if (!dotMarker) {
             const el = document.createElement("div"); el.className = "dot-marker";
             dotMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
-            applySpeedVisuals(Math.round(kmhSmooth));
           } else {
             dotMarker.setLngLat([lng, lat]);
           }
