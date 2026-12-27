@@ -14,9 +14,12 @@
       --muted: #e2e8f0;
       --border: #334155;
       --frame-gold: rgba(250, 204, 21, 0.55);
-      --green-fill: rgba(34, 197, 94, 0.72);
-      --yellow-fill: rgba(250, 204, 21, 0.80);
-      --red-fill: rgba(220, 38, 38, 0.78);
+      --floor-green: rgba(34, 197, 94, 0.55);
+      --floor-yellow: rgba(250, 204, 21, 0.62);
+      --floor-red: rgba(220, 38, 38, 0.64);
+      --tip-gold: #facc15;
+      --tip-green: #4ade80;
+      --tip-red: #f87171;
       --accent: #38bdf8;
     }
     * { box-sizing: border-box; }
@@ -108,8 +111,7 @@
       gap: 6px;
       margin-top: 6px;
     }
-    .person-split-bar {
-      position: relative;
+    .person-floor-bar {
       display: flex;
       align-items: center;
       gap: 6px;
@@ -119,39 +121,37 @@
       border-radius: 8px;
       border: 1.5px solid var(--frame-gold);
       background-color: var(--panel-2);
-      background-image:
-        linear-gradient(90deg, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.34)),
-        linear-gradient(
-          90deg,
-          var(--bar-left, var(--red-fill)) 0%,
-          var(--bar-left, var(--red-fill)) calc(50% - 1px),
-          rgba(255, 255, 255, 0.92) calc(50% - 1px),
-          rgba(255, 255, 255, 0.92) calc(50% + 1px),
-          var(--bar-right, var(--yellow-fill)) calc(50% + 1px),
-          var(--bar-right, var(--yellow-fill)) 100%
-        );
       overflow: hidden;
     }
-    .bar-tip-0 { --bar-left: var(--red-fill); }
-    .bar-tip-50 { --bar-left: var(--yellow-fill); }
-    .bar-tip-100 { --bar-left: var(--green-fill); }
-    .bar-floor-red { --bar-right: var(--red-fill); }
-    .bar-floor-yellow { --bar-right: var(--yellow-fill); }
-    .bar-floor-green { --bar-right: var(--green-fill); }
+    .floor-bg-green {
+      background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-green));
+    }
+    .floor-bg-yellow {
+      background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-yellow));
+    }
+    .floor-bg-red {
+      background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.42), var(--floor-red));
+    }
 
     .person-name {
-      font-weight: 700;
+      font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
     }
-    .floor-tag, .pct-tag {
+    .name-0 { color: var(--tip-red); }
+    .name-50 { color: var(--tip-green); }
+    .name-100 {
+      color: var(--tip-gold);
+      text-shadow: 0 0 8px rgba(250, 204, 21, 0.45), 0 1px 2px rgba(0, 0, 0, 0.95);
+    }
+    .floor-tag {
       font-size: 0.72rem;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.74);
+      background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(255,255,255,0.28);
       white-space: nowrap;
       flex-shrink: 0;
@@ -168,9 +168,9 @@
       border-radius: 50%;
       border: 1px solid rgba(255,255,255,0.65);
     }
-    .dot.p100 { background: #22c55e; }
-    .dot.p50 { background: #facc15; }
-    .dot.p0 { background: #ef4444; }
+    .dot.p100 { background: var(--tip-gold); }
+    .dot.p50 { background: var(--tip-green); }
+    .dot.p0 { background: var(--tip-red); }
     .person-btns { display: flex; gap: 4px; flex-shrink: 0; }
 
     dialog {
@@ -206,8 +206,8 @@
     }
     .chance-btn { padding: 8px 6px; text-align: center; }
     .chance-btn.active-0 { background: #991b1b; border-color: #f87171; }
-    .chance-btn.active-50 { background: #a16207; border-color: #fde047; }
-    .chance-btn.active-100 { background: #15803d; border-color: #4ade80; }
+    .chance-btn.active-50 { background: #15803d; border-color: #4ade80; }
+    .chance-btn.active-100 { background: #a16207; border-color: #facc15; }
     .empty { color: var(--muted); text-align: center; padding: 24px; }
   </style>
 </head>
@@ -410,16 +410,16 @@
             const chance = toChance(person.chance ?? (trend.length ? trend[trend.length - 1] : 0));
             const fTone = floorTone(person.floorIndex ?? 0, Boolean(person.elevator));
             const floorText = FLOORS[person.floorIndex ?? 0] || "EG";
+            const starPrefix = chance === 100 ? "★ " : "";
             const dotsHtml = trend.length
               ? trend.map(c => `<span class="dot p${toChance(c)}" title="${toChance(c)} %"></span>`).join("")
               : `<span class="meta">–</span>`;
 
             return `
               <div class="person-row">
-                <div class="person-split-bar bar-tip-${chance} bar-floor-${fTone}">
+                <div class="person-floor-bar floor-bg-${fTone}">
                   <span class="floor-tag">${floorText}${person.elevator ? " · Lift" : ""}</span>
-                  <span class="person-name">${escapeHtml(person.name)}</span>
-                  <span class="pct-tag">${chance} %</span>
+                  <span class="person-name name-${chance}">${starPrefix}${escapeHtml(person.name)}</span>
                   <span class="trend" aria-label="Tendenz">${dotsHtml}</span>
                 </div>
                 <div class="person-btns">
@@ -564,8 +564,8 @@
     };
     window.deletePerson = (sId, hId, pId) => {
       if (!confirm("Person löschen?")) return;
-      const s = state.streets.find(x => x.id === sId);
-      const h = s.houses.find(x => x.id === hId);
+      const s = state.streets.find(x => s.id === sId);
+      const h = s.houses.find(x => h.id === hId);
       h.people = h.people.filter(p => p.id !== pId);
       saveData();
     };
