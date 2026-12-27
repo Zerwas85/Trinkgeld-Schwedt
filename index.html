@@ -217,7 +217,7 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #050811;
+      background: #000000;
       display: none;
       flex-direction: column;
       touch-action: none;
@@ -229,7 +229,7 @@
       justify-content: space-between;
       gap: 8px;
       padding: 8px 10px;
-      background: rgba(5, 8, 17, 0.96);
+      background: rgba(0, 0, 0, 0.96);
       border-bottom: 1px solid var(--border);
       z-index: 4;
     }
@@ -241,7 +241,7 @@
       position: fixed;
       right: 12px;
       top: 112px;
-      z-index: 7;
+      z-index: 8;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -250,9 +250,9 @@
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1.5px solid #64748b;
-      color: #f8fafc;
+      background: rgba(0, 0, 0, 0.94);
+      border: 1.5px solid #94a3b8;
+      color: #ffffff;
       font-size: 1.4rem;
       line-height: 1;
       display: flex;
@@ -266,64 +266,164 @@
       top: 54px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 7;
+      z-index: 8;
       padding: 6px 15px;
       border-radius: 999px;
       border: 2px solid #4ade80;
-      background: rgba(5, 8, 17, 0.94);
+      background: rgba(0, 0, 0, 0.94);
       color: #4ade80;
       font-weight: 900;
       font-size: 1.35rem;
       line-height: 1;
       letter-spacing: 0.02em;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.75);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.85);
       white-space: nowrap;
       transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
     }
     .speed-hud span { font-size: 0.78rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
 
+    /* Links/Rechts Rand-Chips (nur für Umkreis-Treffer) */
+    .edge-rail {
+      position: fixed;
+      top: 112px;
+      bottom: 38vh;
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      max-width: 138px;
+      overflow: hidden;
+    }
+    .edge-rail.left { left: 8px; align-items: flex-start; }
+    .edge-rail.right { right: 64px; align-items: flex-end; }
+    .edge-chip {
+      pointer-events: auto;
+      background: #000000;
+      border: 1.5px solid #ffffff;
+      border-radius: 10px;
+      padding: 5px 8px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.9);
+      max-width: 100%;
+      line-height: 1.18;
+    }
+    .edge-chip.gold { border-color: #facc15; }
+    .edge-chip-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .edge-chip-name {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .edge-chip-name.gold { color: #facc15; }
+    .edge-chip-floor {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    /* Unteres Radar: tiefschwarz mit weißem Text / Gold+Stern bei Trinkgeld */
     .radar-panel {
       position: fixed;
       left: 10px;
       right: 10px;
       bottom: 10px;
       z-index: 6;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid var(--border);
+      background: #000000;
+      border: 1.5px solid #475569;
       border-radius: 12px;
       padding: 8px 10px;
       max-height: 36vh;
       overflow-y: auto;
       touch-action: pan-y;
     }
-    .radar-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 4px; display: flex; justify-content: space-between; }
-    .radar-item { border-radius: 8px; padding: 6px 8px; margin-top: 5px; border: 1.5px solid var(--frame-gold); background: rgba(11, 18, 32, 0.92); }
-    .radar-item-head { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 0.86rem; }
-
-    .house-pin {
-      padding: 4px 8px;
-      border-radius: 10px;
-      color: #f8fafc;
-      border: 2px solid #f8fafc;
-      cursor: pointer;
-      text-align: center;
-      line-height: 1.1;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
-      max-width: 150px;
+    .radar-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: #e2e8f0; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .radar-item {
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-top: 6px;
+      border: 1.5px solid #64748b;
+      background: #000000;
     }
-    .house-pin .pin-num { font-size: 0.82rem; font-weight: 900; }
-    .house-pin .pin-name {
-      font-size: 0.64rem;
-      font-weight: 700;
+    .radar-item-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: #ffffff;
+    }
+    .radar-person-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 4px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: #000000;
+      border: 1px solid #334155;
+    }
+    .radar-person-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      opacity: 0.96;
+    }
+    .radar-person-name.gold { color: #facc15; }
+    .radar-person-floor {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Karten-Pins: tiefschwarz, weißer Name & Stockwerk (Gold+Stern bei Trinkgeld) */
+    .house-pin {
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: #000000;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1.15;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.95);
+      max-width: 170px;
+    }
+    .house-pin.tip-100 { border-color: #facc15; }
+    .house-pin .pin-num { font-size: 0.78rem; font-weight: 900; color: #ffffff; }
+    .house-pin .pin-name {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       margin-top: 1px;
     }
-    .house-pin.tip-100 { background: #a16207; border-color: #facc15; }
-    .house-pin.tip-50 { background: #15803d; border-color: #4ade80; }
-    .house-pin.tip-0 { background: #991b1b; border-color: #f87171; }
+    .house-pin .pin-name.gold { color: #facc15; }
+    .house-pin .pin-floor {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
 
     .dot-marker {
       width: 22px;
@@ -372,6 +472,8 @@
       <button id="zoomInBtn" type="button" class="zoom-btn" aria-label="Hineinzoomen">+</button>
       <button id="zoomOutBtn" type="button" class="zoom-btn" aria-label="Herauszoomen">−</button>
     </div>
+    <div class="edge-rail left" id="edgeLeft"></div>
+    <div class="edge-rail right" id="edgeRight"></div>
     <div id="mapCanvas"></div>
     <aside class="radar-panel" id="radarPanel">
       <div class="radar-title">
@@ -449,8 +551,9 @@
     const CHANCES = [0, 50, 100];
     const SCHWEDT_CENTER = [14.283, 53.063];
     const RADAR_RADIUS_M = 300;
-    const DEFAULT_ZOOM = 18.8;
-    const MIN_ZOOM = 15.5;
+    const BASE_IDLE_ZOOM = 18.8;
+    const BASE_FAST_ZOOM = 14.5; // mindestens 4 Stufen raus bei >= 50 km/h
+    const MIN_ZOOM = 13.0;
     const MAX_ZOOM = 20.5;
 
     const floorSelect = document.getElementById("personFloor");
@@ -544,11 +647,8 @@
       return toChance(Math.max.apply(null, vals));
     }
 
-    function houseLabelText(house) {
-      const people = house.people || [];
-      if (!people.length) return "";
-      const first = people[0].name || "";
-      return people.length > 1 ? `${first} (+${people.length - 1})` : first;
+    function personFloorText(p) {
+      return `${FLOORS[p.floorIndex ?? 0] || "EG"}${p.elevator ? " · Lift" : ""}`;
     }
 
     function escapeHtml(str) {
@@ -573,9 +673,9 @@
             const trend = (person.trend || []).slice(-5);
             const chance = toChance(person.chance ?? (trend.length ? trend[trend.length - 1] : 0));
             const fTone = floorTone(person.floorIndex ?? 0, Boolean(person.elevator));
-            const floorText = FLOORS[person.floorIndex ?? 0] || "EG";
+            const floorText = personFloorText(person);
             const dotsHtml = trend.length ? trend.map(c => `<span class="dot p${toChance(c)}" title="${toChance(c)} %"></span>`).join("") : `<span class="meta">–</span>`;
-            return `<div class="person-row"><div class="person-floor-bar floor-bg-${fTone}"><span class="floor-tag">${floorText}${person.elevator ? " · Lift" : ""}</span><span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(person.name)}</span><span class="trend" aria-label="Tendenz">${dotsHtml}</span></div><div class="person-btns"><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}','${person.id}')">+ / Ändern</button><button type="button" class="danger mini" onclick="deletePerson('${street.id}','${house.id}','${person.id}')">✕</button></div></div>`;
+            return `<div class="person-row"><div class="person-floor-bar floor-bg-${fTone}"><span class="floor-tag">${floorText}</span><span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(person.name)}</span><span class="trend" aria-label="Tendenz">${dotsHtml}</span></div><div class="person-btns"><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}','${person.id}')">+ / Ändern</button><button type="button" class="danger mini" onclick="deletePerson('${street.id}','${house.id}','${person.id}')">✕</button></div></div>`;
           }).join("");
           const noteHtml = house.note ? `<details class="note-acc"><summary>Zusatz-Hinweis</summary><div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(house.note)}</div></details>` : "";
           return `<div class="house-card"><div class="house-head"><div class="row"><strong>Nr. ${escapeHtml(house.number)}</strong>${geoBadge}</div><div class="actions" style="margin:0;"><button type="button" class="mini" onclick="geocodeHouseById('${street.id}','${house.id}')">Suchen</button><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button><button type="button" class="ghost mini" onclick="openHouseModal('${street.id}','${house.id}')">Hinweis</button><button type="button" class="danger mini" onclick="deleteHouse('${street.id}','${house.id}')">Nr. weg</button></div></div>${noteHtml}${peopleHtml || `<div class="meta" style="margin-top:4px;">Keine Personen.</div>`}</div>`;
@@ -732,7 +832,8 @@
       importFile.value = "";
     });
 
-    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null, lastPos = null, currentZoom = DEFAULT_ZOOM, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
+    let map = null, dotMarker = null, houseMarkers = [], gpsWatchId = null, wakeLock = null;
+    let lastPos = null, zoomOffset = 0, smoothSpeed = 0, smoothBearing = 0, hasBearing = false;
 
     function distanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000, toRad = d => d * Math.PI / 180;
@@ -741,8 +842,24 @@
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function bearingDegrees(lat1, lon1, lat2, lon2) {
+      const toRad = d => d * Math.PI / 180, toDeg = r => r * 180 / Math.PI;
+      const dLon = toRad(lon2 - lon1);
+      const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
     function shortestAngleDiff(from, to) {
       return ((to - from + 540) % 360) - 180;
+    }
+
+    function computeTargetZoom(kmh) {
+      // 0 km/h -> 18.8 | 50+ km/h -> 14.5 (mindestens 4 Stufen weiter raus)
+      const clamped = Math.min(Math.max(kmh, 0), 50);
+      const t = clamped / 50;
+      const autoZoom = BASE_IDLE_ZOOM - (BASE_IDLE_ZOOM - BASE_FAST_ZOOM) * t;
+      return Math.min(Math.max(autoZoom + zoomOffset, MIN_ZOOM), MAX_ZOOM);
     }
 
     function applyDarkRoadStyle() {
@@ -803,7 +920,7 @@
         container: "mapCanvas",
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: SCHWEDT_CENTER,
-        zoom: currentZoom,
+        zoom: computeTargetZoom(0),
         pitch: 45,
         bearing: 0,
         antialias: true,
@@ -828,17 +945,52 @@
       for (const street of state.streets || []) {
         for (const house of street.houses || []) {
           if (typeof house.lat !== "number" || typeof house.lng !== "number") continue;
-          const label = houseLabelText(house);
+          const people = house.people || [];
+          const first = people[0] || null;
+          const isGold = houseTipLevel(house) === 100;
+          const nameText = first ? `${isGold ? "★ " : ""}${first.name}${people.length > 1 ? ` (+${people.length - 1})` : ""}` : "";
+          const floorText = first ? personFloorText(first) : "";
+
           const el = document.createElement("div");
-          el.className = `house-pin tip-${houseTipLevel(house)}`;
-          el.innerHTML = `<div class="pin-num">${escapeHtml(house.number)}${house.approx ? "~" : ""}</div>${label ? `<div class="pin-name">${escapeHtml(label)}</div>` : ""}`;
+          el.className = `house-pin${isGold ? " tip-100" : ""}`;
+          el.innerHTML = `<div class="pin-num">Nr. ${escapeHtml(house.number)}${house.approx ? "~" : ""}</div>`
+            + (nameText ? `<div class="pin-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>` : "")
+            + (floorText ? `<div class="pin-floor">${escapeHtml(floorText)}</div>` : "");
           el.addEventListener("click", () => {
-            const names = (house.people || []).map(p => `${p.name} (${FLOORS[p.floorIndex] || "EG"}${p.elevator ? ", Lift" : ""})`).join(" · ");
+            const names = people.map(p => `${p.name} (${personFloorText(p)})`).join(" · ");
             alert(`${street.name} ${house.number}${house.approx ? " (Straßenmitte)" : ""}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
           });
           houseMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([house.lng, house.lat]).addTo(map));
         }
       }
+    }
+
+    function renderEdgeChips(hits, lat, lng) {
+      const leftEl = document.getElementById("edgeLeft");
+      const rightEl = document.getElementById("edgeRight");
+      const leftChips = [];
+      const rightChips = [];
+      const refBearing = hasBearing ? smoothBearing : (map ? map.getBearing() : 0);
+
+      for (const item of hits) {
+        const b = bearingDegrees(lat, lng, item.house.lat, item.house.lng);
+        const rel = shortestAngleDiff(refBearing, b); // negativ = links, positiv = rechts
+        const first = (item.house.people || [])[0] || null;
+        const isGold = houseTipLevel(item.house) === 100;
+        const nameText = first ? `${isGold ? "★ " : ""}${first.name}` : `Nr. ${item.house.number}`;
+        const floorText = first ? personFloorText(first) : "";
+        const html = `<div class="edge-chip${isGold ? " gold" : ""}">
+          <div class="edge-chip-top"><span>Nr. ${escapeHtml(item.house.number)}</span><span>${item.dist} m</span></div>
+          <div class="edge-chip-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>
+          ${floorText ? `<div class="edge-chip-floor">${escapeHtml(floorText)}</div>` : ""}
+        </div>`;
+
+        if (rel < 0 && leftChips.length < 4) leftChips.push(html);
+        else if (rel >= 0 && rightChips.length < 4) rightChips.push(html);
+      }
+
+      leftEl.innerHTML = leftChips.join("");
+      rightEl.innerHTML = rightChips.join("");
     }
 
     function updateRadar(lat, lng) {
@@ -853,6 +1005,8 @@
       }
       hits.sort((a, b) => a.dist - b.dist);
       document.getElementById("radarCount").textContent = `${hits.length} Treffer`;
+      renderEdgeChips(hits, lat, lng);
+
       const listEl = document.getElementById("radarList");
       if (!hits.length) {
         const hint = unmapped ? ` (${unmapped} ohne Karte – oben „Adressen suchen“)` : "";
@@ -861,12 +1015,15 @@
       }
       listEl.innerHTML = hits.map(({ street, house, dist }) => `
         <div class="radar-item">
-          <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}${house.approx ? " ~" : ""}</span><span class="meta">${dist} m</span></div>
-          ${house.note ? `<div class="meta" style="margin-top:3px;">${escapeHtml(house.note)}</div>` : ""}
+          <div class="radar-item-head"><span>${escapeHtml(street.name)} ${escapeHtml(house.number)}${house.approx ? " ~" : ""}</span><span>${dist} m</span></div>
+          ${house.note ? `<div class="meta" style="margin-top:3px;color:#ffffff;">${escapeHtml(house.note)}</div>` : ""}
           ${(house.people || []).map(p => {
             const chance = toChance(p.chance ?? (p.trend && p.trend.length ? p.trend[p.trend.length - 1] : 0));
-            const fTone = floorTone(p.floorIndex ?? 0, Boolean(p.elevator));
-            return `<div class="person-row"><div class="person-floor-bar floor-bg-${fTone}"><span class="floor-tag">${FLOORS[p.floorIndex] || "EG"}${p.elevator ? " · Lift" : ""}</span><span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(p.name)}</span><span class="meta">${chance} %</span></div></div>`;
+            const isGold = chance === 100;
+            return `<div class="radar-person-line">
+              <span class="radar-person-name${isGold ? " gold" : ""}">${isGold ? "★ " : ""}${escapeHtml(p.name)}</span>
+              <span class="radar-person-floor">${escapeHtml(personFloorText(p))}</span>
+            </div>`;
           }).join("")}
         </div>
       `).join("");
@@ -881,9 +1038,9 @@
       if (kmh <= 48) {
         el.style.color = "#4ade80";
         el.style.borderColor = "#4ade80";
-        el.style.backgroundColor = "rgba(5, 8, 17, 0.94)";
+        el.style.backgroundColor = "rgba(0, 0, 0, 0.94)";
       } else if (kmh < 60) {
-        const t = (kmh - 48) / 12; // 0 = Grün, 1 = Gelb/Orange
+        const t = (kmh - 48) / 12;
         const r = Math.round(74 + (250 - 74) * t);
         const g = Math.round(222 + (190 - 222) * t);
         const b = Math.round(128 * (1 - t));
@@ -891,14 +1048,13 @@
         el.style.borderColor = `rgb(${r}, ${g}, ${b})`;
         el.style.backgroundColor = "rgba(32, 24, 8, 0.94)";
       } else {
-        const extra = Math.min((kmh - 60) / 35, 1); // Gelb -> Knallrot
-        const r = 255;
+        const extra = Math.min((kmh - 60) / 35, 1);
         const g = Math.round(190 * (1 - extra));
-        const b = 0;
-        el.style.color = `rgb(${r}, ${g}, ${b})`;
+        el.style.color = `rgb(255, ${g}, 0)`;
         el.style.borderColor = `rgb(255, ${Math.round(50 * (1 - extra))}, ${Math.round(50 * (1 - extra))})`;
         el.style.backgroundColor = `rgba(${Math.round(55 + 45 * extra)}, 8, 12, 0.96)`;
       }
+      return smoothSpeed;
     }
 
     async function startMap() {
@@ -913,17 +1069,14 @@
 
         if (lastPos && mps >= 1.2) {
           let course = (typeof heading === "number" && !Number.isNaN(heading)) ? heading : null;
-          if (course === null) {
-            const dLat = lat - lastPos.lat;
-            const dLng = (lng - lastPos.lng) * Math.cos((lat * Math.PI) / 180);
-            course = (Math.atan2(dLng, dLat) * 180) / Math.PI;
-          }
+          if (course === null) course = bearingDegrees(lastPos.lat, lastPos.lng, lat, lng);
           if (!hasBearing) { smoothBearing = course; hasBearing = true; }
           else { smoothBearing = (smoothBearing + shortestAngleDiff(smoothBearing, course) * 0.35 + 360) % 360; }
         }
         lastPos = { lat, lng };
 
-        updateSpeedHud(mps * 3.6);
+        const kmhSmooth = updateSpeedHud(mps * 3.6);
+        const targetZoom = computeTargetZoom(kmhSmooth);
         document.getElementById("mapStatus").textContent = `Live GPS · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
         if (map) {
           if (!dotMarker) {
@@ -934,10 +1087,10 @@
           }
           map.easeTo({
             center: [lng, lat],
-            zoom: currentZoom,
+            zoom: targetZoom,
             pitch: 45,
             bearing: hasBearing ? smoothBearing : map.getBearing(),
-            duration: 450
+            duration: 500
           });
         }
         updateRadar(lat, lng);
@@ -953,20 +1106,21 @@
     }
 
     function stepZoom(delta) {
-      currentZoom = Math.min(Math.max(currentZoom + delta, MIN_ZOOM), MAX_ZOOM);
-      if (map) map.easeTo({ zoom: currentZoom, duration: 250 });
+      zoomOffset = Math.min(Math.max(zoomOffset + delta, -4), 4);
+      if (map) map.easeTo({ zoom: computeTargetZoom(smoothSpeed), duration: 250 });
     }
 
-    document.getElementById("zoomInBtn").addEventListener("click", () => stepZoom(0.6));
-    document.getElementById("zoomOutBtn").addEventListener("click", () => stepZoom(-0.6));
+    document.getElementById("zoomInBtn").addEventListener("click", () => stepZoom(0.7));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => stepZoom(-0.7));
     document.getElementById("openMapBtn").addEventListener("click", startMap);
     document.getElementById("closeMapBtn").addEventListener("click", stopMap);
     document.getElementById("centerCarBtn").addEventListener("click", () => {
-      currentZoom = DEFAULT_ZOOM;
-      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: currentZoom, pitch: 45, bearing: hasBearing ? smoothBearing : 0 });
+      zoomOffset = 0;
+      if (lastPos && map) map.easeTo({ center: [lastPos.lng, lastPos.lat], zoom: computeTargetZoom(smoothSpeed), pitch: 45, bearing: hasBearing ? smoothBearing : 0 });
     });
 
     render();
   </script>
 </body>
 </html>
+
