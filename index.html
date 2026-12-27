@@ -994,16 +994,24 @@
             map.setPaintProperty(layer.id, "fill-color", "#08182b");
           } else if (layer.type === "line") {
             if (id.includes("trunk") || id.includes("primary") || id.includes("motorway") || id.includes("highway")) {
+              // Bundesstraßen / wichtige Straßen: Gelb
               map.setPaintProperty(layer.id, "line-color", "#facc15");
               map.setPaintProperty(layer.id, "line-opacity", 0.95);
-            } else if (id.includes("road") || id.includes("street") || id.includes("path") || id.includes("track") || id.includes("foot") || id.includes("cycle")) {
-              map.setPaintProperty(layer.id, "line-color", "#f8fafc");
-              map.setPaintProperty(layer.id, "line-opacity", 0.85);
+            } else if (id.includes("path") || id.includes("track") || id.includes("foot") || id.includes("cycle") || id.includes("pedestrian") || id.includes("steps")) {
+              // Fußgängerwege / Pfade: Weiß mit Pünktchen
+              map.setPaintProperty(layer.id, "line-color", "#ffffff");
+              map.setPaintProperty(layer.id, "line-opacity", 0.9);
+              map.setPaintProperty(layer.id, "line-dasharray", [1, 2]);
+            } else if (id.includes("road") || id.includes("street") || id.includes("secondary") || id.includes("tertiary") || id.includes("residential") || id.includes("service") || id.includes("minor") || id.includes("unclassified") || id.includes("living")) {
+              // Normale Straßen: Rot
+              map.setPaintProperty(layer.id, "line-color", "#ef4444");
+              map.setPaintProperty(layer.id, "line-opacity", 0.92);
             }
           } else if (layer.type === "symbol") {
             if (id.includes("house") || id.includes("addr")) {
+              // Hausnummern: Bläuliche Schrift
               map.setLayoutProperty(layer.id, "visibility", "visible");
-              map.setPaintProperty(layer.id, "text-color", "#ffffff");
+              map.setPaintProperty(layer.id, "text-color", "#60a5fa");
               map.setPaintProperty(layer.id, "text-halo-color", "#000000");
               map.setPaintProperty(layer.id, "text-halo-width", 2);
             } else if (layer.layout && layer.layout["text-field"]) {
@@ -1032,7 +1040,7 @@
         }, labelLayerId);
       }
 
-      // Expliziter Hausnummern-Layer direkt aus OpenMapTiles (sofern in der Kachel vorhanden)
+      // Expliziter Hausnummern-Layer in bläulicher Schrift
       if (!map.getLayer("schwedt-housenumbers") && map.getSource("openmaptiles")) {
         map.addLayer({
           id: "schwedt-housenumbers",
@@ -1047,7 +1055,7 @@
             "text-ignore-placement": false
           },
           paint: {
-            "text-color": "#ffffff",
+            "text-color": "#60a5fa",
             "text-halo-color": "#000000",
             "text-halo-width": 2.2
           }
@@ -1102,7 +1110,7 @@
             + (nameText ? `<div class="pin-name${isGold ? " gold" : ""}">${escapeHtml(nameText)}</div>` : "")
             + (floorText ? `<div class="pin-floor">${escapeHtml(floorText)}</div>` : "");
           el.addEventListener("click", ev => {
-            if (isPinMode) return; // Klick geht durch an Karte
+            if (isPinMode) return;
             ev.stopPropagation();
             const names = people.map(p => `${p.name} (${personFloorText(p)})`).join(" · ");
             alert(`${street.name} ${house.number}${house.approx ? " (Straßenmitte)" : ""}\n${names || "Keine Einträge"}${house.note ? "\nHinweis: " + house.note : ""}`);
