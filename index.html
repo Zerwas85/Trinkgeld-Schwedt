@@ -655,8 +655,33 @@
       distEl.textContent = `${best.dist} m`;
     }
 
+    function updateDistancesInDom() {
+      const app = document.getElementById("app");
+      if (!app) return;
+      app.querySelectorAll(".dist-badge[data-house-id]").forEach(badge => {
+        const houseId = badge.getAttribute("data-house-id");
+        let targetHouse = null;
+        for (const s of state.streets || []) {
+          const found = (s.houses || []).find(h => h.id === houseId);
+          if (found) { targetHouse = found; break; }
+        }
+        if (!targetHouse) return;
+        const dist = getHouseDistance(targetHouse);
+        const isNear = dist !== null && dist <= NEAREST_RADIUS_M;
+        badge.textContent = dist !== null ? `${dist} m` : "–";
+        badge.classList.toggle("near", isNear);
+      });
+    }
+
     function render() {
       const app = document.getElementById("app");
+      const openStreetIds = new Set(
+        [...app.querySelectorAll("details.street[open]")].map(el => el.dataset.streetId)
+      );
+      const openNoteIds = new Set(
+        [...app.querySelectorAll("details.note-acc[open]")].map(el => el.dataset.houseId)
+      );
+
       const streets = state.streets || [];
       let mappedCount = 0, totalHouses = 0;
       streets.forEach(s => (s.houses || []).forEach(h => { totalHouses++; if (typeof h.lat === "number" && typeof h.lng === "number") mappedCount++; }));
@@ -669,7 +694,7 @@
           const hasGeo = typeof house.lat === "number" && typeof house.lng === "number";
           const dist = getHouseDistance(house);
           const isNear = dist !== null && dist <= NEAREST_RADIUS_M;
-          const distBadge = `<span class="dist-badge${isNear ? " near" : ""}">${dist !== null ? dist + " m" : "–"}</span>`;
+          const distBadge = `<span class="dist-badge${isNear ? " near" : ""}" data-house-id="${house.id}">${dist !== null ? dist + " m" : "–"}</span>`;
           const geoBadge = !hasGeo
             ? `<span class="geo-badge warn">ohne GPS</span>`
             : (house.approx ? `<span class="geo-badge approx">Straße ca.</span>` : `<span class="geo-badge ok">GPS OK</span>`);
@@ -681,10 +706,12 @@
             const dotsHtml = trend.length ? trend.map(c => `<span class="dot p${toChance(c)}" title="${toChance(c)} %"></span>`).join("") : `<span class="meta">–</span>`;
             return `<div class="person-row"><div class="person-floor-bar floor-bg-${fTone}"><span class="floor-tag">${floorText}</span><span class="person-name name-${chance}">${chance === 100 ? "★ " : ""}${escapeHtml(person.name)}</span><span class="trend" aria-label="Tendenz">${dotsHtml}</span></div><div class="person-btns"><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}','${person.id}')">+ / Ändern</button><button type="button" class="danger mini" onclick="deletePerson('${street.id}','${house.id}','${person.id}')">✕</button></div></div>`;
           }).join("");
-          const noteHtml = house.note ? `<details class="note-acc"><summary>Zusatz-Hinweis</summary><div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(house.note)}</div></details>` : "";
+          const noteOpenAttr = openNoteIds.has(house.id) ? " open" : "";
+          const noteHtml = house.note ? `<details class="note-acc" data-house-id="${house.id}"${noteOpenAttr}><summary>Zusatz-Hinweis</summary><div style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(house.note)}</div></details>` : "";
           return `<div class="house-card"><div class="house-head"><div class="row"><strong>Nr. ${escapeHtml(house.number)}</strong>${distBadge}${geoBadge}</div><div class="actions" style="margin:0;"><button type="button" class="mini" onclick="geocodeHouseById('${street.id}','${house.id}')">Suchen</button><button type="button" class="mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button><button type="button" class="ghost mini" onclick="openHouseModal('${street.id}','${house.id}')">Hinweis</button><button type="button" class="danger mini" onclick="deleteHouse('${street.id}','${house.id}')">Nr. weg</button></div></div>${noteHtml}${peopleHtml || `<div class="meta" style="margin-top:4px;">Keine Personen.</div>`}</div>`;
         }).join("");
-        return `<details class="street"><summary><span>${escapeHtml(street.name)}</span><span class="meta">${(street.houses || []).length} Nr.</span></summary><div class="street-body"><div class="actions"><button type="button" class="primary mini" onclick="openHouseModal('${street.id}')">+ Hausnummer</button><button type="button" class="danger mini" onclick="deleteStreet('${street.id}')">Straße löschen</button></div>${housesHtml || `<div class="meta" style="margin-top:6px;">Keine Hausnummern.</div>`}</div></details>`;
+        const streetOpenAttr = openStreetIds.has(street.id) ? " open" : "";
+        return `<details class="street" data-street-id="${street.id}"${streetOpenAttr}><summary><span>${escapeHtml(street.name)}</span><span class="meta">${(street.houses || []).length} Nr.</span></summary><div class="street-body"><div class="actions"><button type="button" class="primary mini" onclick="openHouseModal('${street.id}')">+ Hausnummer</button><button type="button" class="danger mini" onclick="deleteStreet('${street.id}')">Straße löschen</button></div>${housesHtml || `<div class="meta" style="margin-top:6px;">Keine Hausnummern.</div>`}</div></details>`;
       }).join("");
     }
 
@@ -859,7 +886,7 @@
 
     window.deleteStreet = id => { if (confirm("Straße löschen?")) { state.streets = state.streets.filter(s => s.id !== id); saveData(); } };
     window.deleteHouse = (sId, hId) => { if (confirm("Hausnummer löschen?")) { const s = state.streets.find(x => x.id === sId); s.houses = s.houses.filter(h => h.id !== hId); saveData(); } };
-    window.deletePerson = (sId, hId, pId) => { if (confirm("Person löschen?")) { const s = state.streets.find(x => s.id === sId); const h = s.houses.find(x => x.id === hId); h.people = h.people.filter(p => p.id !== pId); saveData(); } };
+    window.deletePerson = (sId, hId, pId) => { if (confirm("Person löschen?")) { const s = state.streets.find(x => x.id === sId); const h = s.houses.find(x => x.id === hId); h.people = h.people.filter(p => p.id !== pId); saveData(); } };
 
     document.getElementById("exportBtn").addEventListener("click", () => {
       const stamp = formatTimestampParts(new Date());
@@ -935,7 +962,7 @@
         applySpeedVisuals(kmh);
         statusEl.textContent = "Aktiv";
         updateNearestDisplay();
-        render();
+        updateDistancesInDom();
       }, err => {
         statusEl.textContent = `GPS-Fehler: ${err.message}`;
       }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
