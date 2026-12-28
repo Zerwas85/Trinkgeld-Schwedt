@@ -49,10 +49,6 @@
       0%, 100% { opacity: 1; }
       50% { opacity: 0.25; }
     }
-    @keyframes blinkFast {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.14; }
-    }
     @keyframes blinkUltra {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.08; }
@@ -67,76 +63,115 @@
       border: 1px solid var(--border);
       margin-bottom: 10px;
     }
-    .gps-top-row {
+    .speed-hud {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 2.5px solid #38bdf8;
+      background: rgba(8, 25, 44, 0.96);
+      color: #38bdf8;
+      font-weight: 900;
+      line-height: 1;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .speed-hud .gps-tag {
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+    .speed-hud .speed-val {
+      font-size: 1.55rem;
+      letter-spacing: 0.02em;
+    }
+    .speed-hud .speed-val span {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-left: 4px;
+      opacity: 0.9;
+    }
+    .speed-hud .gps-sub {
+      font-size: 0.76rem;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+    .speed-hud.blink-slow { animation: blinkSlow 0.95s infinite; }
+    .speed-hud.blink-ultra { animation: blinkUltra 0.16s infinite; }
+
+    .header-bottom-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
-    .gps-title-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .gps-label {
-      font-size: 0.78rem;
-      font-weight: 900;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #0b1220;
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-    }
-    .speed-hud {
-      padding: 5px 14px;
-      border-radius: 999px;
-      border: 2px solid #4ade80;
-      background: rgba(0, 0, 0, 0.94);
-      color: #4ade80;
-      font-weight: 900;
-      font-size: 1.25rem;
-      line-height: 1;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-    }
-    .speed-hud span { font-size: 0.76rem; font-weight: 700; margin-left: 4px; opacity: 0.9; }
-    .speed-hud.blink-slow { animation: blinkSlow 0.95s infinite; }
-    .speed-hud.blink-fast { animation: blinkFast 0.34s infinite; }
-    .speed-hud.blink-ultra { animation: blinkUltra 0.16s infinite; }
-    .gps-sub { font-size: 0.78rem; color: var(--muted); }
     .header-meta-block { display: flex; flex-direction: column; gap: 2px; }
     h1 { font-size: 1.05rem; margin: 0; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
     .nearest-box {
-      background: var(--panel-2);
-      border: 1.5px solid var(--accent);
-      border-radius: 10px;
-      padding: 9px 12px;
+      background: linear-gradient(135deg, #0b2540 0%, #103252 100%);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 11px 12px;
       margin-bottom: 10px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
-    .nearest-box.gold { border-color: var(--tip-gold); }
-    .nearest-caption { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #7dd3fc; font-weight: 800; }
+    .nearest-box.gold {
+      background: linear-gradient(135deg, #2d2407 0%, #463506 100%);
+      border-color: var(--tip-gold);
+    }
+    .nearest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .nearest-caption {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #7dd3fc;
+      font-weight: 900;
+    }
     .nearest-box.gold .nearest-caption { color: var(--tip-gold); }
-    .nearest-main { font-size: 0.96rem; font-weight: 800; margin-top: 2px; }
+    .nearest-main { font-size: 1.02rem; font-weight: 900; margin-top: 3px; color: #f8fafc; }
+    .nearest-sub { font-size: 0.82rem; color: #e2e8f0; margin-top: 2px; }
     .nearest-dist {
       font-size: 1rem;
       font-weight: 900;
       padding: 4px 10px;
       border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.45);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nearest-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .waypoint-big-btn {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      border-radius: 12px;
+      background: #a16207;
+      border: 2px solid #facc15;
+      color: #ffffff;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
     button, select, input, textarea {
@@ -289,20 +324,39 @@
     dialog::backdrop { background: rgba(0,0,0,0.72); }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     .row { display: flex; gap: 8px; align-items: center; }
-    details.chance-acc {
+    details.chance-acc, details.assign-street-acc {
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--panel-2);
       padding: 8px 10px;
       margin-bottom: 8px;
     }
-    details.chance-acc > summary {
+    details.chance-acc > summary, details.assign-street-acc > summary {
       cursor: pointer;
       font-weight: 700;
       display: flex;
       justify-content: space-between;
       align-items: center;
       list-style: none;
+    }
+    details.assign-street-acc > summary::-webkit-details-marker { display: none; }
+    .assign-house-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .assign-house-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      background: #0f172a;
+      border: 1px solid #475569;
+    }
+    .create-box {
+      border: 1px solid #0284c7;
+      background: rgba(2, 132, 199, 0.12);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
     }
     .chance-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
     .chance-btn { padding: 8px 6px; text-align: center; }
@@ -315,34 +369,39 @@
 <body>
   <div id="errBox"></div>
   <header>
-    <div class="gps-top-row">
-      <div class="gps-title-group">
-        <span class="gps-label">GPS</span>
-        <div class="speed-hud" id="speedHud">0<span>km/h</span></div>
-        <span class="gps-sub" id="gpsStatus">Warte auf GPS…</span>
+    <div class="speed-hud" id="speedHud">
+      <span class="gps-tag">GPS</span>
+      <span class="speed-val" id="speedVal">0<span>km/h</span></span>
+      <span class="gps-sub" id="gpsStatus">Warte auf GPS…</span>
+    </div>
+    <div class="header-bottom-row">
+      <div class="header-meta-block">
+        <h1>Schwedt Trinkgeld-Logbuch</h1>
+        <div class="meta" id="summaryMeta">Lokal gespeichert · Alphabetisch</div>
+        <div class="meta" id="backupMeta">Letzte Sicherung: –</div>
       </div>
       <nav class="toolbar" aria-label="Hauptnavigation">
-        <button id="saveHereBtn" type="button" class="warn mini">Hier speichern</button>
         <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
         <button id="exportBtn" type="button" class="mini">Dateien sichern</button>
         <button id="importBtn" type="button" class="ghost mini">Laden</button>
         <input id="importFile" type="file" accept=".json,application/json" hidden />
       </nav>
     </div>
-    <div class="header-meta-block">
-      <h1>Schwedt Trinkgeld-Logbuch</h1>
-      <div class="meta" id="summaryMeta">Lokal gespeichert · Alphabetisch</div>
-      <div class="meta" id="backupMeta">Letzte Sicherung: –</div>
-    </div>
   </header>
 
   <section class="nearest-box" id="nearestBox" aria-live="polite">
-    <div>
-      <div class="nearest-caption">Nächste Adresse (bis 70 m)</div>
-      <div class="nearest-main" id="nearestText">Noch kein GPS-Signal</div>
+    <div class="nearest-top">
+      <div>
+        <div class="nearest-caption">Nächste Adresse (bis 70 m)</div>
+        <div class="nearest-main" id="nearestText">Noch kein GPS-Signal</div>
+        <div class="nearest-sub" id="nearestSub"></div>
+      </div>
+      <div class="nearest-dist" id="nearestDist">–</div>
     </div>
-    <div class="nearest-dist" id="nearestDist">–</div>
+    <div class="nearest-actions" id="nearestActions" style="display:none;"></div>
   </section>
+
+  <button id="saveHereBtn" type="button" class="waypoint-big-btn">Wegpunkt hier setzen / zuordnen</button>
 
   <form class="add-street" id="addStreetForm">
     <input id="streetInput" type="text" placeholder="Straße eintragen (z. B. Rosa-Luxemburg-Straße)" required />
@@ -352,38 +411,46 @@
   <main id="app"></main>
 
   <dialog id="hereDialog">
-    <form id="hereForm">
-      <h3 style="margin-top:0;">Aktuelle GPS-Position speichern</h3>
-      <div class="meta" id="hereCoordsText" style="margin-bottom:10px;">Koordinaten: –</div>
-      <div class="field">
-        <label>Straße (vorhanden oder neu)</label>
-        <input id="hereStreet" list="hereStreetSuggestions" type="text" placeholder="z. B. Fritz-Krumach-Straße" required />
-        <datalist id="hereStreetSuggestions"></datalist>
-      </div>
-      <div class="row" style="margin-bottom:8px;">
-        <div class="field" style="flex:1;margin:0;">
-          <label>Hausnummer</label>
-          <input id="hereHouse" type="text" placeholder="z. B. 2D" required />
+    <h3 style="margin-top:0;">Aktuelle GPS-Position verwenden</h3>
+    <div class="meta" id="hereCoordsText" style="margin-bottom:10px;">Koordinaten: –</div>
+
+    <div class="create-box">
+      <div style="font-weight:800;margin-bottom:6px;">Neu eintragen / ergänzen</div>
+      <form id="hereForm">
+        <div class="field">
+          <label>Straße (vorhanden oder neu)</label>
+          <input id="hereStreet" list="hereStreetSuggestions" type="text" placeholder="z. B. Fritz-Krumach-Straße" required />
+          <datalist id="hereStreetSuggestions"></datalist>
         </div>
-        <div class="field" style="flex:1.4;margin:0;">
-          <label>Name / Kürzel</label>
-          <input id="herePerson" type="text" placeholder="z. B. Ricardo Wilke" required />
+        <div class="row" style="margin-bottom:8px;">
+          <div class="field" style="flex:1;margin:0;">
+            <label>Hausnummer</label>
+            <input id="hereHouse" type="text" placeholder="z. B. 2D" required />
+          </div>
+          <div class="field" style="flex:1.4;margin:0;">
+            <label>Name / Kürzel</label>
+            <input id="herePerson" type="text" placeholder="z. B. Ricardo Wilke" required />
+          </div>
         </div>
-      </div>
-      <div class="row" style="margin-bottom:10px;">
-        <select id="hereFloor" style="flex:1;"></select>
-        <select id="hereChance" style="flex:1;">
-          <option value="0">0 %</option>
-          <option value="50">50 %</option>
-          <option value="100">100 %</option>
-        </select>
-        <label class="row" style="font-size:0.82rem;"><input type="checkbox" id="hereElevator" /> Lift</label>
-      </div>
-      <div class="actions">
-        <button type="submit" class="primary">Speichern</button>
-        <button type="button" id="closeHereDialog" class="ghost">Abbrechen</button>
-      </div>
-    </form>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="hereFloor" style="flex:1;"></select>
+          <select id="hereChance" style="flex:1;">
+            <option value="0">0 %</option>
+            <option value="50">50 %</option>
+            <option value="100">100 %</option>
+          </select>
+          <label class="row" style="font-size:0.82rem;"><input type="checkbox" id="hereElevator" /> Lift</label>
+        </div>
+        <button type="submit" class="primary" style="width:100%;">Neu speichern</button>
+      </form>
+    </div>
+
+    <div class="meta" style="margin-bottom:6px;">Oder vorhandener Adresse diese Koordinaten zuweisen:</div>
+    <div id="hereAssignList"></div>
+
+    <div class="actions" style="margin-top:10px;">
+      <button type="button" id="closeHereDialog" class="ghost">Abbrechen</button>
+    </div>
   </dialog>
 
   <dialog id="houseDialog">
@@ -625,13 +692,20 @@
     function updateNearestDisplay() {
       const box = document.getElementById("nearestBox");
       const textEl = document.getElementById("nearestText");
+      const subEl = document.getElementById("nearestSub");
       const distEl = document.getElementById("nearestDist");
+      const actionsEl = document.getElementById("nearestActions");
+
       if (!lastPos) {
         box.classList.remove("gold");
         textEl.textContent = "Noch kein GPS-Signal";
+        subEl.textContent = "";
         distEl.textContent = "–";
+        actionsEl.style.display = "none";
+        actionsEl.innerHTML = "";
         return;
       }
+
       let best = null;
       for (const street of state.streets || []) {
         for (const house of street.houses || []) {
@@ -642,17 +716,36 @@
           }
         }
       }
+
       if (!best) {
         box.classList.remove("gold");
         textEl.textContent = `Keine Adresse innerhalb ${NEAREST_RADIUS_M} m`;
+        subEl.textContent = "";
         distEl.textContent = "–";
+        actionsEl.style.display = "none";
+        actionsEl.innerHTML = "";
         return;
       }
-      const peopleNames = (best.house.people || []).map(p => p.name).join(", ");
+
+      const people = best.house.people || [];
+      const first = people[0] || null;
       const isGold = houseTipLevel(best.house) === 100;
       box.classList.toggle("gold", isGold);
-      textEl.textContent = `${isGold ? "★ " : ""}${best.street.name} ${best.house.number}${peopleNames ? " · " + peopleNames : ""}`;
+      textEl.textContent = `${isGold ? "★ " : ""}${best.street.name} ${best.house.number}`;
+      subEl.textContent = people.length
+        ? people.map(p => `${p.name} (${personFloorText(p)}, ${toChance(p.chance ?? 0)} %)`).join(" · ")
+        : "Noch kein Name hinterlegt";
       distEl.textContent = `${best.dist} m`;
+
+      actionsEl.style.display = "flex";
+      if (first) {
+        actionsEl.innerHTML = people.map(p =>
+          `<button type="button" class="primary mini" onclick="openPersonModal('${best.street.id}','${best.house.id}','${p.id}')">Ändern: ${escapeHtml(p.name)}</button>`
+        ).join("") + `<button type="button" class="ghost mini" onclick="openPersonModal('${best.street.id}','${best.house.id}')">+ Person</button>`;
+      } else {
+        actionsEl.innerHTML = `<button type="button" class="primary mini" onclick="openPersonModal('${best.street.id}','${best.house.id}')">+ Name eintragen</button>`
+          + `<button type="button" class="ghost mini" onclick="openHouseModal('${best.street.id}','${best.house.id}')">Hinweis ändern</button>`;
+      }
     }
 
     function updateDistancesInDom() {
@@ -780,8 +873,46 @@
       document.getElementById("hereElevator").checked = false;
       document.getElementById("hereStreetSuggestions").innerHTML =
         (state.streets || []).map(s => `<option value="${escapeHtml(s.name)}"></option>`).join("");
+
+      const listEl = document.getElementById("hereAssignList");
+      const streets = state.streets || [];
+      if (!streets.length) {
+        listEl.innerHTML = `<div class="meta">Noch keine vorhandenen Straßen.</div>`;
+      } else {
+        listEl.innerHTML = streets.map(s => {
+          const houses = s.houses || [];
+          const missing = houses.filter(h => typeof h.lat !== "number" || typeof h.lng !== "number" || h.approx).length;
+          const badge = missing ? `<span class="geo-badge warn">${missing} offen</span>` : `<span class="geo-badge ok">alle OK</span>`;
+          const btns = houses.map(h => {
+            const pNames = (h.people || []).map(p => p.name).join(", ");
+            const hasExact = typeof h.lat === "number" && typeof h.lng === "number" && !h.approx;
+            const st = hasExact ? `<span class="geo-badge ok">OK</span>` : `<span class="geo-badge warn">ca./fehlt</span>`;
+            return `<button type="button" class="assign-house-btn" onclick="assignCurrentGpsToHouse('${s.id}','${h.id}')">
+              <span><strong>Nr. ${escapeHtml(h.number)}</strong>${pNames ? ` · <span class="meta">${escapeHtml(pNames)}</span>` : ""}</span>
+              ${st}
+            </button>`;
+          }).join("");
+          return `<details class="assign-street-acc">
+            <summary><span>${escapeHtml(s.name)}</span>${badge}</summary>
+            <div class="assign-house-list">${btns || `<div class="meta">Keine Hausnummern.</div>`}</div>
+          </details>`;
+        }).join("");
+      }
       hereDialog.showModal();
     });
+
+    window.assignCurrentGpsToHouse = (streetId, houseId) => {
+      if (!lastPos) return;
+      const street = state.streets.find(s => s.id === streetId);
+      const house = street && street.houses.find(h => h.id === houseId);
+      if (!house) return;
+      house.lat = lastPos.lat;
+      house.lng = lastPos.lng;
+      house.approx = false;
+      hereDialog.close();
+      saveData();
+    };
+
     document.getElementById("closeHereDialog").onclick = () => hereDialog.close();
     document.getElementById("hereForm").addEventListener("submit", e => {
       e.preventDefault();
@@ -922,22 +1053,21 @@
 
     function applySpeedVisuals(kmh) {
       const hud = document.getElementById("speedHud");
-      hud.classList.remove("blink-slow", "blink-fast", "blink-ultra");
-      let color = "#4ade80";
-      let bg = "rgba(0, 0, 0, 0.94)";
+      hud.classList.remove("blink-slow", "blink-ultra");
+      let color = "#38bdf8";
+      let bg = "rgba(8, 25, 44, 0.96)";
       let blinkClass = "";
       if (kmh > 60) {
         color = "#ff2a2a";
         bg = "rgba(65, 6, 10, 0.97)";
         blinkClass = "blink-ultra";
-      } else if (kmh >= 56) {
-        color = "#ff2a2a";
-        bg = "rgba(50, 8, 12, 0.96)";
-        blinkClass = "blink-fast";
-      } else if (kmh >= 51) {
+      } else if (kmh > 50) {
         color = "#facc15";
-        bg = "rgba(32, 24, 8, 0.95)";
+        bg = "rgba(38, 29, 7, 0.96)";
         blinkClass = "blink-slow";
+      } else if (kmh > 30) {
+        color = "#4ade80";
+        bg = "rgba(8, 34, 18, 0.96)";
       }
       hud.style.color = color;
       hud.style.borderColor = color;
@@ -958,7 +1088,7 @@
         lastPos = { lat, lng };
         smoothSpeed = smoothSpeed * 0.55 + (mps * 3.6) * 0.45;
         const kmh = Math.max(0, Math.round(smoothSpeed));
-        document.getElementById("speedHud").innerHTML = `${kmh}<span>km/h</span>`;
+        document.getElementById("speedVal").innerHTML = `${kmh}<span>km/h</span>`;
         applySpeedVisuals(kmh);
         statusEl.textContent = "Aktiv";
         updateNearestDisplay();
