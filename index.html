@@ -36,6 +36,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      padding-bottom: 24px;
     }
 
     /* Kompakter Header + große GPS-Zahl */
@@ -210,7 +211,65 @@
       padding: 3px 2px;
     }
 
-    /* Kompakter Editor nur bei Bedarf */
+    /* Straßen-Akkordeon */
+    .accordion-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .street-acc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .street-acc summary {
+      list-style: none;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .street-acc summary::-webkit-details-marker { display: none; }
+
+    .street-acc[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--card-2);
+    }
+
+    .street-meta {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .street-items {
+      display: flex;
+      flex-direction: column;
+      padding: 4px 6px;
+      gap: 4px;
+    }
+
+    .street-item {
+      background: rgba(7, 11, 20, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Such- & Bearbeitungs-Panels */
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -239,18 +298,6 @@
       flex: 1;
       min-width: 110px;
     }
-
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 6px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-      font-size: 11.5px;
-    }
-
-    .list-item:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
@@ -288,11 +335,10 @@
 
     <section class="panel" id="searchPanel">
       <div class="row-flex">
-        <input type="text" id="searchInput" placeholder="Straße, Nr. oder Kunde suchen…" />
+        <input type="text" id="searchInput" placeholder="Straße, Hausnr. oder Kunde filtern…" />
         <button type="button" class="primary" id="btnAddCurrent">+ Hier GPS</button>
         <button type="button" id="btnClosePanel">Schließen</button>
       </div>
-      <div id="searchResults"></div>
     </section>
 
     <section class="panel" id="editPanel">
@@ -314,6 +360,9 @@
         <button type="button" id="btnCancelEdit">Abbruch</button>
       </div>
     </section>
+
+    <!-- Alphabetisches Straßen-Akkordeon -->
+    <section class="accordion-wrap" id="accordionWrap"></section>
   </div>
 
   <script>
@@ -321,7 +370,6 @@
     const RADIUS_METERS = 70;
     const MAX_NEARBY = 3;
 
-    // Beispiel-Startdaten (werden beim Laden/Speichern ersetzt)
     const DEFAULT_DATA = {
       lastBackup: null,
       addresses: [
@@ -337,6 +385,10 @@
         return "1. Stock (1. OG)";
       }
       return f;
+    }
+
+    function streetNameOnly(fullStreet) {
+      return String(fullStreet || "").replace(/\s+\d+[a-zA-Z0-9\-\/]*$/, "").trim() || "Sonstige";
     }
 
     function loadState() {
@@ -358,6 +410,8 @@
     let state = loadState();
     let currentPos = null;
     let editingId = null;
+    let searchQuery = "";
+    const openStreets = new Set();
 
     function persistLocal() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -374,20 +428,20 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function formatBackupTime(iso) {
-      if (!iso) return "Letzte Sicherung: noch keine";
-      const d = new Date(iso);
-      return "Letzte Sicherung: " + d.toLocaleString("de-DE") + " (gesichert)";
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
     }
 
     function renderMeta() {
-      const streets = new Set(
-        state.addresses.map(a => (a.street || "").replace(/\s+\d+\w*$/, "").trim().toLowerCase()).filter(Boolean)
-      );
+      const streets = new Set(state.addresses.map(a => streetNameOnly(a.street).toLowerCase()));
       const withGps = state.addresses.filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lng)).length;
       document.getElementById("metaStats").textContent =
         `${streets.size} Straßen · ${withGps}/${state.addresses.length} mit GPS · Alphabetisch`;
-      document.getElementById("backupInfo").textContent = formatBackupTime(state.lastBackup);
+      document.getElementById("backupInfo").textContent = state.lastBackup
+        ? "Letzte Sicherung: " + new Date(state.lastBackup).toLocaleString("de-DE") + " (gesichert)"
+        : "Letzte Sicherung: noch keine";
     }
 
     function renderNearby() {
@@ -418,7 +472,7 @@
       }
 
       listEl.innerHTML = matches.map((a, idx) => `
-        <div class="addr-row" data-id="${a.id}">
+        <div class="addr-row">
           <div class="addr-main">
             <div class="addr-title">${idx === 0 ? "★ " : ""}${escapeHtml(a.street)}</div>
             <div class="addr-sub">${escapeHtml(a.person || "Ohne Name")} (${escapeHtml(normalizeFloor(a.floor))}, ${a.tipRate}%)</div>
@@ -431,31 +485,64 @@
       `).join("");
     }
 
-    function renderSearch(query = "") {
-      const q = query.trim().toLowerCase();
-      const filtered = state.addresses
-        .filter(a => !q || `${a.street} ${a.person}`.toLowerCase().includes(q))
-        .sort((a, b) => a.street.localeCompare(b.street, "de"));
+    function renderAccordion() {
+      const wrap = document.getElementById("accordionWrap");
+      const q = searchQuery.trim().toLowerCase();
 
-      const box = document.getElementById("searchResults");
-      box.innerHTML = filtered.slice(0, 25).map(a => `
-        <div class="list-item">
-          <div>
-            <strong>${escapeHtml(a.street)}</strong> · ${escapeHtml(a.person || "-")}
-            <span class="meta-sub">(${escapeHtml(normalizeFloor(a.floor))}, ${a.tipRate}%)</span>
-          </div>
-          <div class="addr-right">
-            <button type="button" class="mini" onclick="setAddressGps('${a.id}')">GPS hier</button>
-            <button type="button" class="mini" onclick="openEdit('${a.id}')">Ändern</button>
-          </div>
-        </div>
-      `).join("") || `<div class="empty-msg">Keine Treffer.</div>`;
-    }
+      const filtered = state.addresses.filter(a =>
+        !q || `${a.street} ${a.person} ${a.floor}`.toLowerCase().includes(q)
+      );
 
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="empty-msg">Keine passenden Straßen oder Adressen gefunden.</div>`;
+        return;
+      }
+
+      const groups = new Map();
+      for (const a of filtered) {
+        const key = streetNameOnly(a.street);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(a);
+      }
+
+      const sortedStreets = [...groups.keys()].sort((a, b) => a.localeCompare(b, "de"));
+
+      wrap.innerHTML = sortedStreets.map(street => {
+        const items = groups.get(street).sort((a, b) => a.street.localeCompare(b.street, "de", { numeric: true }));
+        const gpsCount = items.filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lng)).length;
+        const isOpen = q.length > 0 || openStreets.has(street);
+
+        return `
+          <details class="street-acc" data-street="${escapeHtml(street)}" ${isOpen ? "open" : ""}>
+            <summary>
+              <span>${escapeHtml(street)}</span>
+              <span class="street-meta">${items.length} Adr. · ${gpsCount} GPS</span>
+            </summary>
+            <div class="street-items">
+              ${items.map(a => `
+                <div class="street-item">
+                  <div class="addr-main">
+                    <div class="addr-title">${escapeHtml(a.street)}</div>
+                    <div class="addr-sub">${escapeHtml(a.person || "Ohne Name")} · ${escapeHtml(normalizeFloor(a.floor))} · ${a.tipRate}%${Number.isFinite(a.lat) ? "" : " · kein GPS"}</div>
+                  </div>
+                  <div class="addr-right">
+                    <button type="button" class="mini" onclick="setAddressGps('${a.id}')">GPS hier</button>
+                    <button type="button" class="mini" onclick="openEdit('${a.id}')">Ändern</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      wrap.querySelectorAll("details.street-acc").forEach(el => {
+        el.addEventListener("toggle", () => {
+          const st = el.getAttribute("data-street");
+          if (el.open) openStreets.add(st);
+          else openStreets.delete(st);
+        });
+      });
     }
 
     window.openEdit = function(id) {
@@ -471,7 +558,10 @@
     };
 
     window.setAddressGps = function(id) {
-      if (!currentPos) return;
+      if (!currentPos) {
+        alert("Noch kein GPS-Signal verfügbar.");
+        return;
+      }
       const item = state.addresses.find(a => a.id === id);
       if (!item) return;
       item.lat = currentPos.lat;
@@ -479,6 +569,7 @@
       persistLocal();
       renderMeta();
       renderNearby();
+      renderAccordion();
     };
 
     document.getElementById("btnSaveEdit").addEventListener("click", () => {
@@ -492,7 +583,7 @@
       document.getElementById("editPanel").classList.remove("open");
       renderMeta();
       renderNearby();
-      renderSearch(document.getElementById("searchInput").value);
+      renderAccordion();
     });
 
     document.getElementById("btnCancelEdit").addEventListener("click", () => {
@@ -500,19 +591,23 @@
     });
 
     document.getElementById("btnSearch").addEventListener("click", () => {
-      const panel = document.getElementById("searchPanel");
-      panel.classList.toggle("open");
-      if (panel.classList.contains("open")) renderSearch(document.getElementById("searchInput").value);
+      document.getElementById("searchPanel").classList.toggle("open");
     });
 
     document.getElementById("btnClosePanel").addEventListener("click", () => {
       document.getElementById("searchPanel").classList.remove("open");
     });
 
-    document.getElementById("searchInput").addEventListener("input", e => renderSearch(e.target.value));
+    document.getElementById("searchInput").addEventListener("input", e => {
+      searchQuery = e.target.value;
+      renderAccordion();
+    });
 
     document.getElementById("btnAddCurrent").addEventListener("click", () => {
-      if (!currentPos) return;
+      if (!currentPos) {
+        alert("Noch kein GPS-Signal verfügbar.");
+        return;
+      }
       const street = document.getElementById("searchInput").value.trim() || "Neue Adresse";
       state.addresses.push({
         id: String(Date.now()),
@@ -526,7 +621,7 @@
       persistLocal();
       renderMeta();
       renderNearby();
-      renderSearch(document.getElementById("searchInput").value);
+      renderAccordion();
     });
 
     document.getElementById("btnSave").addEventListener("click", () => {
@@ -550,8 +645,7 @@
       const file = e.target.files?.[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(await file.text());
         if (Array.isArray(parsed.addresses)) {
           state = {
             lastBackup: parsed.lastBackup || new Date().toISOString(),
@@ -560,6 +654,7 @@
           persistLocal();
           renderMeta();
           renderNearby();
+          renderAccordion();
         }
       } catch {
         alert("JSON-Datei konnte nicht geladen werden.");
@@ -595,6 +690,7 @@
 
     renderMeta();
     renderNearby();
+    renderAccordion();
     startGps();
   </script>
 </body>
