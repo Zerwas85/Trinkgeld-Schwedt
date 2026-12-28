@@ -1,0 +1,16 @@
+{
+  "name": "Schwedt Trinkgeld-Logbuch",
+  "short_name": "Logbuch",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#050811",
+  "icons": [
+    {
+      "src": "./icon-513.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
