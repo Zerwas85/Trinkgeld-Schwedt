@@ -31,7 +31,7 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 10px;
+      padding: 8px;
       padding-bottom: 64px;
     }
     #errBox {
@@ -41,7 +41,7 @@
       color: #fef2f2;
       padding: 8px 10px;
       border-radius: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-size: 0.82rem;
       white-space: pre-wrap;
     }
@@ -56,12 +56,12 @@
     header {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       background: var(--panel);
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .speed-hud {
       width: 100%;
@@ -102,37 +102,65 @@
     .speed-hud.blink-slow { animation: blinkSlow 0.95s infinite; }
     .speed-hud.blink-ultra { animation: blinkUltra 0.16s infinite; }
 
+    /* Auf- und zuklappbarer Speicher-/Info-Bereich */
+    details.storage-fold {
+      background: rgba(11, 18, 32, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+    }
+    details.storage-fold > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      user-select: none;
+    }
+    details.storage-fold > summary::-webkit-details-marker { display: none; }
+    .storage-fold-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
     .header-bottom-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
     }
     .header-meta-block { display: flex; flex-direction: column; gap: 2px; }
-    h1 { font-size: 1.05rem; margin: 0; }
+    h1 { font-size: 1rem; margin: 0; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
     .nearest-box {
       background: linear-gradient(135deg, #0b2540 0%, #103252 100%);
       border: 2px solid #38bdf8;
       border-radius: 12px;
-      padding: 11px 12px;
-      margin-bottom: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
     .nearest-box.gold {
       background: linear-gradient(135deg, #2d2407 0%, #463506 100%);
       border-color: var(--tip-gold);
     }
-    .nearest-top {
+    .nearest-header {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
+      align-items: center;
+      gap: 8px;
     }
     .nearest-caption {
       font-size: 0.72rem;
@@ -142,12 +170,44 @@
       font-weight: 900;
     }
     .nearest-box.gold .nearest-caption { color: var(--tip-gold); }
-    .nearest-main { font-size: 1.02rem; font-weight: 900; margin-top: 3px; color: #f8fafc; }
-    .nearest-sub { font-size: 0.82rem; color: #e2e8f0; margin-top: 2px; }
+    .nearest-count {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .nearest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .nearest-item {
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nearest-item.gold-item {
+      border-color: rgba(250, 204, 21, 0.7);
+      background: rgba(70, 53, 6, 0.55);
+    }
+    .nearest-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .nearest-main { font-size: 0.94rem; font-weight: 900; color: #f8fafc; }
+    .nearest-sub { font-size: 0.78rem; color: #e2e8f0; margin-top: 1px; }
     .nearest-dist {
-      font-size: 1rem;
+      font-size: 0.9rem;
       font-weight: 900;
-      padding: 4px 10px;
+      padding: 2px 8px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.45);
       border: 1.5px solid rgba(255, 255, 255, 0.35);
@@ -157,20 +217,20 @@
     .nearest-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
 
     .waypoint-big-btn {
       width: 100%;
-      padding: 13px 14px;
-      font-size: 1rem;
+      padding: 11px 14px;
+      font-size: 0.98rem;
       font-weight: 900;
       letter-spacing: 0.02em;
       border-radius: 12px;
       background: #a16207;
       border: 2px solid #facc15;
       color: #ffffff;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
@@ -188,7 +248,7 @@
     button.warn { background: #a16207; border-color: #facc15; color: #fff; }
     button.danger { background: #991b1b; border-color: #991b1b; }
     button.ghost { background: rgba(15, 23, 42, 0.72); }
-    button.mini { padding: 4px 8px; font-size: 0.78rem; }
+    button.mini { padding: 3px 7px; font-size: 0.75rem; }
 
     .add-street { display: flex; gap: 6px; margin-bottom: 10px; }
     .add-street input { flex: 1; }
@@ -210,7 +270,7 @@
       font-weight: 700;
     }
     details.street > summary::-webkit-details-marker { display: none; }
-    .meta { color: var(--muted); font-size: 0.8rem; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.65); }
+    .meta { color: var(--muted); font-size: 0.78rem; font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.65); }
     .street-body { padding: 0 10px 10px; }
     .house-card {
       background: var(--panel-2);
@@ -339,7 +399,7 @@
       align-items: center;
       list-style: none;
     }
-    details.assign-street-acc > summary::-webkit-details-marker { display: none; }
+    details.chance-acc > summary::-webkit-details-marker { display: none; }
     .assign-house-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
     .assign-house-btn {
       display: flex;
@@ -374,31 +434,46 @@
       <span class="speed-val" id="speedVal">0<span>km/h</span></span>
       <span class="gps-sub" id="gpsStatus">Warte auf GPS…</span>
     </div>
-    <div class="header-bottom-row">
-      <div class="header-meta-block">
-        <h1>Schwedt Trinkgeld-Logbuch</h1>
-        <div class="meta" id="summaryMeta">Lokal gespeichert · Alphabetisch</div>
-        <div class="meta" id="backupMeta">Letzte Sicherung: –</div>
+
+    <details class="storage-fold" id="storageFold">
+      <summary>
+        <span>Speicher &amp; Info</span>
+        <span class="meta" id="storageFoldSummary">Laden…</span>
+      </summary>
+      <div class="storage-fold-body">
+        <div class="header-bottom-row">
+          <div class="header-meta-block">
+            <h1>Schwedt Trinkgeld-Logbuch</h1>
+            <div class="meta" id="summaryMeta">Lokal gespeichert · Alphabetisch</div>
+            <div class="meta" id="backupMeta">Letzte Sicherung: –</div>
+          </div>
+          <nav class="toolbar" aria-label="Hauptnavigation">
+            <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
+            <button id="exportBtn" type="button" class="mini">Dateien sichern</button>
+            <button id="importBtn" type="button" class="ghost mini">Laden</button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden />
+          </nav>
+        </div>
       </div>
-      <nav class="toolbar" aria-label="Hauptnavigation">
-        <button id="geocodeAllBtn" type="button" class="ghost mini">Adressen suchen</button>
-        <button id="exportBtn" type="button" class="mini">Dateien sichern</button>
-        <button id="importBtn" type="button" class="ghost mini">Laden</button>
-        <input id="importFile" type="file" accept=".json,application/json" hidden />
-      </nav>
-    </div>
+    </details>
   </header>
 
   <section class="nearest-box" id="nearestBox" aria-live="polite">
-    <div class="nearest-top">
-      <div>
-        <div class="nearest-caption">Nächste Adresse (bis 70 m)</div>
-        <div class="nearest-main" id="nearestText">Noch kein GPS-Signal</div>
-        <div class="nearest-sub" id="nearestSub"></div>
-      </div>
-      <div class="nearest-dist" id="nearestDist">–</div>
+    <div class="nearest-header">
+      <span class="nearest-caption">Nächste Adressen (bis 70 m)</span>
+      <span class="nearest-count" id="nearestCount">0 / 3</span>
     </div>
-    <div class="nearest-actions" id="nearestActions" style="display:none;"></div>
+    <div class="nearest-list" id="nearestList">
+      <div class="nearest-item">
+        <div class="nearest-top">
+          <div>
+            <div class="nearest-main" id="nearestText">Noch kein GPS-Signal</div>
+            <div class="nearest-sub" id="nearestSub"></div>
+          </div>
+          <div class="nearest-dist" id="nearestDist">–</div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <button id="saveHereBtn" type="button" class="waypoint-big-btn">Wegpunkt hier setzen / zuordnen</button>
@@ -520,6 +595,7 @@
     const FLOORS = ["1. OG", "2. OG", "3. OG", "4. OG", "5. OG", "6. OG", "7. OG", "8. OG", "9. OG", "10. OG", "11. OG", "12. OG"];
     const CHANCES = [0, 50, 100];
     const NEAREST_RADIUS_M = 70;
+    const MAX_NEAREST_ITEMS = 3;
 
     const floorSelect = document.getElementById("personFloor");
     const hereFloorSelect = document.getElementById("hereFloor");
@@ -558,14 +634,30 @@
 
     function updateBackupMetaDisplay() {
       const el = document.getElementById("backupMeta");
-      if (!el) return;
+      const foldSummary = document.getElementById("storageFoldSummary");
+      let backupShort = "–";
       try {
         const raw = localStorage.getItem(LAST_BACKUP_KEY);
-        if (!raw) { el.textContent = "Letzte Sicherung: noch keine"; return; }
-        const info = JSON.parse(raw);
-        const mode = info.mode === "import" ? "geladen" : "gesichert";
-        el.textContent = `Letzte Sicherung: ${info.displayText || "–"} (${mode})`;
-      } catch (_) { el.textContent = "Letzte Sicherung: –"; }
+        if (!raw) {
+          if (el) el.textContent = "Letzte Sicherung: noch keine";
+        } else {
+          const info = JSON.parse(raw);
+          const mode = info.mode === "import" ? "geladen" : "gesichert";
+          if (el) el.textContent = `Letzte Sicherung: ${info.displayText || "–"} (${mode})`;
+          backupShort = info.displayText ? info.displayText.slice(0, 10) : "OK";
+        }
+      } catch (_) {
+        if (el) el.textContent = "Letzte Sicherung: –";
+      }
+      if (foldSummary) {
+        const streets = state.streets || [];
+        let mappedCount = 0, totalHouses = 0;
+        streets.forEach(s => (s.houses || []).forEach(h => {
+          totalHouses++;
+          if (typeof h.lat === "number" && typeof h.lng === "number") mappedCount++;
+        }));
+        foldSummary.textContent = `${streets.length} Str. · ${mappedCount}/${totalHouses} GPS · ${backupShort}`;
+      }
     }
 
     function toChance(val) {
@@ -691,61 +783,84 @@
 
     function updateNearestDisplay() {
       const box = document.getElementById("nearestBox");
-      const textEl = document.getElementById("nearestText");
-      const subEl = document.getElementById("nearestSub");
-      const distEl = document.getElementById("nearestDist");
-      const actionsEl = document.getElementById("nearestActions");
+      const listEl = document.getElementById("nearestList");
+      const countEl = document.getElementById("nearestCount");
 
       if (!lastPos) {
         box.classList.remove("gold");
-        textEl.textContent = "Noch kein GPS-Signal";
-        subEl.textContent = "";
-        distEl.textContent = "–";
-        actionsEl.style.display = "none";
-        actionsEl.innerHTML = "";
+        countEl.textContent = "0 / 3";
+        listEl.innerHTML = `
+          <div class="nearest-item">
+            <div class="nearest-top">
+              <div>
+                <div class="nearest-main">Noch kein GPS-Signal</div>
+                <div class="nearest-sub"></div>
+              </div>
+              <div class="nearest-dist">–</div>
+            </div>
+          </div>`;
         return;
       }
 
-      let best = null;
+      const candidates = [];
       for (const street of state.streets || []) {
         for (const house of street.houses || []) {
           const dist = getHouseDistance(house);
           if (dist === null || dist > NEAREST_RADIUS_M) continue;
-          if (!best || dist < best.dist) {
-            best = { street, house, dist };
-          }
+          candidates.push({ street, house, dist });
         }
       }
 
-      if (!best) {
+      candidates.sort((a, b) => a.dist - b.dist);
+      const topThree = candidates.slice(0, MAX_NEAREST_ITEMS);
+
+      countEl.textContent = `${topThree.length} / ${MAX_NEAREST_ITEMS}`;
+
+      if (!topThree.length) {
         box.classList.remove("gold");
-        textEl.textContent = `Keine Adresse innerhalb ${NEAREST_RADIUS_M} m`;
-        subEl.textContent = "";
-        distEl.textContent = "–";
-        actionsEl.style.display = "none";
-        actionsEl.innerHTML = "";
+        listEl.innerHTML = `
+          <div class="nearest-item">
+            <div class="nearest-top">
+              <div>
+                <div class="nearest-main">Keine Adresse innerhalb ${NEAREST_RADIUS_M} m</div>
+                <div class="nearest-sub"></div>
+              </div>
+              <div class="nearest-dist">–</div>
+            </div>
+          </div>`;
         return;
       }
 
-      const people = best.house.people || [];
-      const first = people[0] || null;
-      const isGold = houseTipLevel(best.house) === 100;
-      box.classList.toggle("gold", isGold);
-      textEl.textContent = `${isGold ? "★ " : ""}${best.street.name} ${best.house.number}`;
-      subEl.textContent = people.length
-        ? people.map(p => `${p.name} (${personFloorText(p)}, ${toChance(p.chance ?? 0)} %)`).join(" · ")
-        : "Noch kein Name hinterlegt";
-      distEl.textContent = `${best.dist} m`;
+      const firstIsGold = houseTipLevel(topThree[0].house) === 100;
+      box.classList.toggle("gold", firstIsGold);
 
-      actionsEl.style.display = "flex";
-      if (first) {
-        actionsEl.innerHTML = people.map(p =>
-          `<button type="button" class="primary mini" onclick="openPersonModal('${best.street.id}','${best.house.id}','${p.id}')">Ändern: ${escapeHtml(p.name)}</button>`
-        ).join("") + `<button type="button" class="ghost mini" onclick="openPersonModal('${best.street.id}','${best.house.id}')">+ Person</button>`;
-      } else {
-        actionsEl.innerHTML = `<button type="button" class="primary mini" onclick="openPersonModal('${best.street.id}','${best.house.id}')">+ Name eintragen</button>`
-          + `<button type="button" class="ghost mini" onclick="openHouseModal('${best.street.id}','${best.house.id}')">Hinweis ändern</button>`;
-      }
+      listEl.innerHTML = topThree.map((entry, idx) => {
+        const { street, house, dist } = entry;
+        const people = house.people || [];
+        const isGold = houseTipLevel(house) === 100;
+        const subText = people.length
+          ? people.map(p => `${p.name} (${personFloorText(p)}, ${toChance(p.chance ?? 0)} %)`).join(" · ")
+          : "Noch kein Name hinterlegt";
+
+        const btnsHtml = people.length
+          ? people.map(p =>
+              `<button type="button" class="primary mini" onclick="openPersonModal('${street.id}','${house.id}','${p.id}')">Ändern: ${escapeHtml(p.name)}</button>`
+            ).join("") + `<button type="button" class="ghost mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Person</button>`
+          : `<button type="button" class="primary mini" onclick="openPersonModal('${street.id}','${house.id}')">+ Name</button>`
+            + `<button type="button" class="ghost mini" onclick="openHouseModal('${street.id}','${house.id}')">Hinweis</button>`;
+
+        return `
+          <div class="nearest-item${isGold ? " gold-item" : ""}">
+            <div class="nearest-top">
+              <div>
+                <div class="nearest-main">${idx === 0 && isGold ? "★ " : ""}${escapeHtml(street.name)} ${escapeHtml(house.number)}</div>
+                <div class="nearest-sub">${escapeHtml(subText)}</div>
+              </div>
+              <div class="nearest-dist">${dist} m</div>
+            </div>
+            <div class="nearest-actions">${btnsHtml}</div>
+          </div>`;
+      }).join("");
     }
 
     function updateDistancesInDom() {
