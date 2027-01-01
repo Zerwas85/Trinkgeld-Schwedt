@@ -97,8 +97,10 @@
       font-weight: 700;
     }
     .sync-pill.live {
-      border-color: rgba(74, 222, 128, 0.55);
-      color: #bbf7d0;
+      background: rgba(20, 83, 45, 0.45);
+      border-color: #22c55e;
+      color: #86efac;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.28);
     }
 
     details.storage-fold {
@@ -256,7 +258,7 @@
     </div>
 
     <div class="sync-pill" id="syncPill">
-      <span id="syncStatusText">schwedt-oder: Lokal gespeichert</span>
+      <span id="syncStatusText">schwedt-oder: Verbinde…</span>
       <span id="syncTimeText">–</span>
     </div>
 
@@ -416,16 +418,15 @@
     const NEAREST_RADIUS_M = 70;
     const MAX_NEAREST_ITEMS = 3;
 
-    // Eigener isolierter Firebase-Pfad für Schwedt-Oder (Web-Config aus Firebase-Konsole ergänzen)
     const FIREBASE_DB_PATH = "schwedt_oder_v1";
     const FIREBASE_CONFIG = {
-      apiKey: "HIER_API_KEY_EINTRAGEN",
+      apiKey: "AIzaSyB0EFKAHIeWPoEC3Zh7navbusaJB5ZRB-w",
       authDomain: "schwedt-oder.firebaseapp.com",
       databaseURL: "https://schwedt-oder-default-rtdb.europe-west1.firebasedatabase.app",
       projectId: "schwedt-oder",
       storageBucket: "schwedt-oder.firebasestorage.app",
-      messagingSenderId: "HIER_SENDER_ID_EINTRAGEN",
-      appId: "HIER_APP_ID_EINTRAGEN"
+      messagingSenderId: "633107979006",
+      appId: "1:633107979006:web:19bab015f8cde61248e3af"
     };
 
     const floorSelect = document.getElementById("personFloor");
@@ -567,17 +568,13 @@
       render();
       updateNearestDisplay();
       if (firebaseWriteFn) {
-        firebaseWriteFn(state).catch(() => setSyncStatus("schwedt-oder: Lokal (Firebase-Fehler)", false));
+        firebaseWriteFn(state).catch(() => setSyncStatus("schwedt-oder: Lokal (Firebase-Regeln prüfen)", false));
       } else {
         setSyncStatus("schwedt-oder: Lokal gespeichert", false);
       }
     }
 
     async function initFirebase() {
-      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith("HIER_")) {
-        setSyncStatus("schwedt-oder: Lokal (Config offen)", false);
-        return;
-      }
       try {
         const [{ initializeApp }, dbMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
@@ -602,8 +599,10 @@
             updateNearestDisplay();
             setSyncStatus("schwedt-oder: Synchronisiert", true);
           } else {
-            firebaseWriteFn(state).catch(() => {});
+            firebaseWriteFn(state).catch(() => setSyncStatus("schwedt-oder: Lokal (Firebase-Regeln prüfen)", false));
           }
+        }, () => {
+          setSyncStatus("schwedt-oder: Lokal (Firebase-Regeln prüfen)", false);
         });
       } catch (_) {
         setSyncStatus("schwedt-oder: Lokal (Offline)", false);
